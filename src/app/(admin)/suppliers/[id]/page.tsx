@@ -4,13 +4,21 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Supplier, Purchase, Payment, Cheque, Transaction } from "@/types";
+import { Supplier, Purchase, Payment, Cheque, Transaction, Customer, BankAccount } from "@/types";
 import { listenSupplierPurchases } from "@/lib/services/purchases";
 import { listenSupplierPayments } from "@/lib/services/payments";
 import { listenSupplierCheques } from "@/lib/services/cheques";
 import { listenTransactionsBySupplier } from "@/lib/services/ledgerService";
-import {  Mail, Phone, MapPin, Edit,   ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { listenCustomers } from "@/lib/services/customers";
+import { listenBanks } from "@/lib/services/banks";
+import { Mail, Phone, MapPin, Edit, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Eye, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import ChequeStatusBadge from "@/components/cheques/ChequeStatusBadge";
+import ChequeDetailsModal from "@/components/cheques/ChequeDetailsModal";
+import CreateChequeModal from "@/components/cheques/CreateChequeModal";
+import EditChequeModal from "@/components/cheques/EditChequeModal";
+import TransferChequeModal from "@/components/cheques/TransferChequeModal";
+import DeleteChequeModal from "@/components/cheques/DeleteChequeModal";
 
 export default function SupplierDetailPage() {
   const params = useParams();
@@ -21,8 +29,17 @@ export default function SupplierDetailPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [cheques, setCheques] = useState<Cheque[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [banks, setBanks] = useState<BankAccount[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("purchases");
+  const [supplierChequeTab, setSupplierChequeTab] = useState<"in" | "out" | "transferred">("out");
+  const [viewCheque, setViewCheque] = useState<Cheque | null>(null);
+  const [isCreateChequeOpen, setIsCreateChequeOpen] = useState(false);
+  const [editChequeTarget, setEditChequeTarget] = useState<Cheque | null>(null);
+  const [transferChequeTarget, setTransferChequeTarget] = useState<Cheque | null>(null);
+  const [deleteChequeTarget, setDeleteChequeTarget] = useState<Cheque | null>(null);
 
   useEffect(() => {
     if (!supplierId) return;
@@ -40,6 +57,8 @@ export default function SupplierDetailPage() {
     const unsubPayments = listenSupplierPayments(supplierId, setPayments);
     const unsubCheques = listenSupplierCheques(supplierId, setCheques);
     const unsubTransactions = listenTransactionsBySupplier(supplierId, setTransactions);
+    const unsubCustomers = listenCustomers(setCustomers);
+    const unsubBanks = listenBanks(setBanks);
 
     setTimeout(() => setLoading(false), 500);
 
@@ -48,6 +67,8 @@ export default function SupplierDetailPage() {
       unsubPayments();
       unsubCheques();
       unsubTransactions();
+      unsubCustomers();
+      unsubBanks();
     };
   }, [supplierId]);
 
@@ -211,40 +232,173 @@ export default function SupplierDetailPage() {
             )
           )}
 
-          {activeTab === "cheques" && (
-            cheques.length === 0 ? (
-              <div className="p-12 text-center text-slate-500">No cheques issued to this supplier.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm whitespace-nowrap">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <tr>
-                      <th className="px-6 py-3 font-medium">Issue Date</th>
-                      <th className="px-6 py-3 font-medium">Cheque No</th>
-                      <th className="px-6 py-3 font-medium">Bank</th>
-                      <th className="px-6 py-3 font-medium text-right">Amount</th>
-                      <th className="px-6 py-3 font-medium text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-slate-800">
-                    {cheques.map((c) => (
-                      <tr key={c.id} className="hover:bg-slate-50 transition">
-                        <td className="px-6 py-4 text-slate-600">{new Date(c.issueDate).toLocaleDateString()}</td>
-                        <td className="px-6 py-4 font-bold text-slate-900">{c.chequeNo}</td>
-                        <td className="px-6 py-4 text-slate-600">{c.bankName}</td>
-                        <td className="px-6 py-4 text-right font-medium text-danger">Rs. {c.amount.toLocaleString()}</td>
-                        <td className="px-6 py-4 text-center">
-                          <span className={`px-2 py-1 rounded text-xs font-medium ${c.status === 'cleared' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                            {c.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {activeTab === "cheques" && (() => {
+            const inCheques = cheques.filter(c => (c.type === "in" || (c.type as string) === "received") && !c.isTransferred && c.status !== "transferred");
+            const outCheques = cheques.filter(c => c.type === "out" || (c.type as string) === "issued");
+            const transferredCheques = cheques.filter(c => c.transferredToPartyId === supplierId || (c.transferHistory?.some(h => h.toPartyId === supplierId)) || (c.partyId === supplierId && (c.status === "transferred" || c.isTransferred)));
+
+            const currentList = supplierChequeTab === "in" 
+              ? inCheques 
+              : supplierChequeTab === "out" 
+              ? outCheques 
+              : transferredCheques;
+
+            return (
+              <div className="space-y-4">
+                {/* 3 Sub-tabs + Create Cheque Button */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-50 border-b border-slate-200">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSupplierChequeTab("out")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        supplierChequeTab === "out"
+                          ? "bg-amber-600 text-white shadow-sm"
+                          : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                      }`}
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      Out Cheques ({outCheques.length})
+                    </button>
+
+                    <button
+                      onClick={() => setSupplierChequeTab("in")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        supplierChequeTab === "in"
+                          ? "bg-emerald-600 text-white shadow-sm"
+                          : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                      }`}
+                    >
+                      <ArrowDownLeft className="w-3.5 h-3.5" />
+                      In Cheques ({inCheques.length})
+                    </button>
+
+                    <button
+                      onClick={() => setSupplierChequeTab("transferred")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        supplierChequeTab === "transferred"
+                          ? "bg-purple-600 text-white shadow-sm"
+                          : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                      }`}
+                    >
+                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                      Transferred Cheques ({transferredCheques.length})
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => setIsCreateChequeOpen(true)}
+                    className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5 self-start sm:self-auto"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    + Create Cheque
+                  </button>
+                </div>
+
+                {currentList.length === 0 ? (
+                  <div className="p-12 text-center text-slate-500">
+                    No cheques found in {supplierChequeTab === "in" ? "In Cheques" : supplierChequeTab === "out" ? "Out Cheques" : "Transferred Cheques"}.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm whitespace-nowrap">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                        <tr>
+                          <th className="px-6 py-3">Cheque No</th>
+                          <th className="px-6 py-3">Bank</th>
+                          {supplierChequeTab === "transferred" && (
+                            <>
+                              <th className="px-6 py-3">Original Party</th>
+                              <th className="px-6 py-3">Transfer Date</th>
+                            </>
+                          )}
+                          <th className="px-6 py-3">Cheque Date</th>
+                          <th className="px-6 py-3 text-right">Amount</th>
+                          <th className="px-6 py-3 text-center">Status</th>
+                          <th className="px-6 py-3 text-center">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 text-slate-800 text-xs">
+                        {currentList.map((c) => {
+                          const dateStr = c.chequeDate || c.issueDate || (c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "-");
+                          const isEligibleForTransfer = (c.type === "in" || (c.type as string) === "received") &&
+                            c.status !== "transferred" && !c.isTransferred &&
+                            c.status !== "cleared" && c.status !== "bounced" && c.status !== "cancelled";
+
+                          return (
+                            <tr key={c.id} className="hover:bg-slate-50 transition">
+                              <td className="px-6 py-4 font-mono font-bold text-primary">
+                                {c.chequeNo}
+                              </td>
+                              <td className="px-6 py-4 font-medium text-slate-700">
+                                {c.bankName}
+                                {c.branch && <span className="block text-[11px] text-slate-400">{c.branch}</span>}
+                              </td>
+                              {supplierChequeTab === "transferred" && (
+                                <>
+                                  <td className="px-6 py-4 text-slate-700">
+                                    <span className="font-semibold">{c.partyName || "-"}</span>
+                                    <span className="text-[10px] text-slate-400 block uppercase">
+                                      ({(c.partyType || "customer").replace("_", " ")})
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-4 text-purple-800 font-bold">
+                                    {c.transferredDate || "-"}
+                                  </td>
+                                </>
+                              )}
+                              <td className="px-6 py-4 text-slate-600">
+                                {dateStr}
+                              </td>
+                              <td className="px-6 py-4 text-right font-black text-slate-900">
+                                Rs. {c.amount.toLocaleString()}
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <ChequeStatusBadge status={c.status} size="sm" />
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    onClick={() => setViewCheque(c)}
+                                    className="p-1.5 text-slate-400 hover:text-primary transition rounded-lg hover:bg-slate-100"
+                                    title="View Cheque Details"
+                                  >
+                                    <Eye className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => setEditChequeTarget(c)}
+                                    className="p-1.5 text-slate-400 hover:text-slate-800 transition rounded-lg hover:bg-slate-100"
+                                    title="Edit Cheque"
+                                  >
+                                    <Edit className="w-3.5 h-3.5" />
+                                  </button>
+                                  {isEligibleForTransfer && (
+                                    <button
+                                      onClick={() => setTransferChequeTarget(c)}
+                                      className="p-1.5 text-purple-600 hover:text-purple-800 transition rounded-lg hover:bg-purple-50"
+                                      title="Transfer Cheque"
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => setDeleteChequeTarget(c)}
+                                    className="p-1.5 text-rose-400 hover:text-rose-600 transition rounded-lg hover:bg-rose-50"
+                                    title="Delete Cheque"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            )
-          )}
+            );
+          })()}
 
           {activeTab === "transactions" && (
             transactions.length === 0 ? (
@@ -299,6 +453,69 @@ export default function SupplierDetailPage() {
           )}
         </div>
       </div>
+
+      {viewCheque && (
+        <ChequeDetailsModal
+          cheque={viewCheque}
+          onClose={() => setViewCheque(null)}
+          onEdit={(c) => {
+            setViewCheque(null);
+            setEditChequeTarget(c);
+          }}
+          onTransfer={(c) => {
+            setViewCheque(null);
+            setTransferChequeTarget(c);
+          }}
+          onDelete={(c) => {
+            setViewCheque(null);
+            setDeleteChequeTarget(c);
+          }}
+        />
+      )}
+
+      {isCreateChequeOpen && supplier && (
+        <CreateChequeModal
+          customers={customers}
+          suppliers={[supplier]}
+          banks={banks}
+          initialType="out"
+          initialPartyType="supplier"
+          initialPartyId={supplier.id}
+          initialPartyName={supplier.name || supplier.companyName}
+          lockParty={true}
+          onClose={() => setIsCreateChequeOpen(false)}
+          onSuccess={() => setIsCreateChequeOpen(false)}
+        />
+      )}
+
+      {editChequeTarget && (
+        <EditChequeModal
+          cheque={editChequeTarget}
+          customers={customers}
+          suppliers={supplier ? [supplier] : []}
+          banks={banks}
+          onClose={() => setEditChequeTarget(null)}
+          onSuccess={() => setEditChequeTarget(null)}
+        />
+      )}
+
+      {transferChequeTarget && (
+        <TransferChequeModal
+          cheque={transferChequeTarget}
+          customers={customers}
+          suppliers={supplier ? [supplier] : []}
+          onClose={() => setTransferChequeTarget(null)}
+          onSuccess={() => setTransferChequeTarget(null)}
+        />
+      )}
+
+      {deleteChequeTarget && (
+        <DeleteChequeModal
+          cheque={deleteChequeTarget}
+          onClose={() => setDeleteChequeTarget(null)}
+          onSuccess={() => setDeleteChequeTarget(null)}
+        />
+      )}
     </div>
   );
 }

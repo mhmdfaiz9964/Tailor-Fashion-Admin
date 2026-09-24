@@ -144,7 +144,7 @@ function CreatePaymentForm() {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">ed Invoice ID (Optional)</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Invoice Number (Optional)</label>
               <input 
                 type="text" 
                 className={`w-full px-3 py-2 border border-slate-300 rounded-lg outline-none ${prefilledInvoiceId ? 'bg-slate-50 text-slate-500' : ''}`}

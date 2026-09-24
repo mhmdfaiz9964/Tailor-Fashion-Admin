@@ -23,7 +23,13 @@ export default function CreateBankPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      await createBank(formData);
+      await createBank({
+        ...formData,
+        openingBalance: Number(formData.openingBalance) || 0,
+        currentBalance: Number(formData.openingBalance) || 0,
+        totalCredit: 0,
+        totalDebit: 0,
+      });
       // In a real app we'd use a toast here
       alert("Bank account created successfully!");
       router.push("/banks");

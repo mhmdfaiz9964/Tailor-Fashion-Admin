@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { getDoc, doc } from "firebase/firestore";
+import { getDoc, doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Invoice, Payment } from "@/types";
 import { listenInvoicePayments } from "@/lib/services/payments";
@@ -17,28 +17,42 @@ export default function InvoiceDetailPage() {
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [ setCompanyProfile] = useState<any>(null);
+  const [companyProfile, setCompanyProfile] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [compSnap, invSnap] = await Promise.all([
-          getDoc(doc(db, "settings", "company_profile")),
-          getDoc(doc(db, "invoices", invoiceId))
-        ]);
-        
+    if (!invoiceId) return;
+
+    // Fetch company profile safely
+    getDoc(doc(db, "settings", "company_profile"))
+      .then((compSnap) => {
         if (compSnap.exists()) setCompanyProfile(compSnap.data());
-        if (invSnap.exists()) setInvoice(invSnap.data() as Invoice);
-      } catch (e) {
-        console.error(e);
+      })
+      .catch((e) => console.error("Company profile error:", e));
+
+    // Real-time listener for the invoice document
+    const unsubInvoice = onSnapshot(
+      doc(db, "invoices", invoiceId),
+      (invSnap) => {
+        if (invSnap.exists()) {
+          setInvoice({ id: invSnap.id, ...invSnap.data() } as Invoice);
+        } else {
+          setInvoice(null);
+        }
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Invoice listener error:", err);
+        setLoading(false);
       }
-      setLoading(false);
-    };
-    fetchData();
+    );
 
     const unsubPayments = listenInvoicePayments(invoiceId, setPayments);
-    return () => unsubPayments();
+
+    return () => {
+      unsubInvoice();
+      unsubPayments();
+    };
   }, [invoiceId]);
 
   const handleDownloadPDF = async () => {

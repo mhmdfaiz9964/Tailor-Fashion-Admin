@@ -27,14 +27,15 @@ export default function InvoiceEditPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [banks, setBanks] = useState<BankAccount[]>([]);
-  const [ setCompanyProfile] = useState<any>(null);
+  const [companyProfile, setCompanyProfile] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [originalInvoice, setOriginalInvoice] = useState<Invoice | null>(null);
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema) });
+    resolver: zodResolver(invoiceFormSchema) as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
 
   const { control, handleSubmit, watch, setValue, formState: { errors } } = form;
   const { fields, append, remove } = useFieldArray({ control, name: "items" });

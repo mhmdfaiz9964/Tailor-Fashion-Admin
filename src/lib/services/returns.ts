@@ -13,12 +13,15 @@ export const listenReturns = (callback: (returns: Return[]) => void) => {
 export const listenCustomerReturns = (customerId: string, callback: (returns: Return[]) => void) => {
   const q = query(
     collection(db, "returns"), 
-    where("customerId", "==", customerId),
-    orderBy("createdAt", "desc")
+    where("customerId", "==", customerId)
   );
   return onSnapshot(q, (snapshot) => {
-    const data = snapshot.docs.map(doc => doc.data() as Return);
+    const data = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Return))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     callback(data);
+  }, (err) => {
+    console.error("listenCustomerReturns error:", err);
   });
 };
 

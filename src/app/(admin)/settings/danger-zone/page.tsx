@@ -11,8 +11,7 @@ export default function DangerZonePage() {
   const [confirmText, setConfirmText] = useState("");
   const [resetting, setResetting] = useState(false);
 
-  // Assuming you have a role check. Only "super_admin" can reset.
-  const isSuperAdmin = user?.email === "admin@tailorfashion.com" || user?.role === "super_admin";
+  const isSuperAdmin = user?.email === "admin@tailorfashion.com" || (user as any)?.role === "super_admin"; // eslint-disable-line @typescript-eslint/no-explicit-any
 
   const handleReset = async () => {
     if (confirmText !== "RESET") {

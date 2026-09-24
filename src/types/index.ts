@@ -29,6 +29,7 @@ export interface BankAccount {
   name: string;
   accountCode: string; // e.g., HDFC-001
   bankName: string;
+  branch?: string;
   accountNumber: string;
   ifscCode?: string;
   openingBalance: number;
@@ -193,18 +194,22 @@ export interface Product {
   
   costPriceCode?: string;
   salePriceCode?: string;
+  costCode?: string;
   cpNumber?: string;
   
   category: string;
   supplierId?: string;
   supplierName?: string;
+  supplier?: string;
   unit: string;
   
   costPrice: number;
   salePrice: number;
   currentStock: number;
-  alertStock: number;
+  stockQty?: number;
+  alertStock?: number;
   
+  notes?: string;
   description?: string;
   images: string[]; // Firebase Storage URLs
   
@@ -250,28 +255,98 @@ export interface Purchase {
   createdBy?: string;
 }
 
+export type ChequeType = "in" | "out" | "received" | "issued";
+export type ChequePartyType = "customer" | "supplier" | "third_party";
+export type ChequeStatus = 
+  | "pending" 
+  | "received"
+  | "issued"
+  | "deposited" 
+  | "cleared" 
+  | "bounced" 
+  | "cancelled" 
+  | "transferred"
+  | "returned";
+
+export interface ChequeTransferHistory {
+  id: string;
+  transferredAt: number;
+  transferredDate: string;
+  fromPartyType: ChequePartyType;
+  fromPartyId?: string;
+  fromPartyName: string;
+  toPartyType: ChequePartyType;
+  toPartyId?: string;
+  toPartyName: string;
+  amount: number;
+  reference?: string;
+  notes?: string;
+  transferredBy?: string;
+}
+
 export interface Cheque {
   id?: string;
   chequeNo: string;
-  type: "received" | "issued";
-  partyType: "customer" | "supplier";
-  partyId: string;
+  chequeNumber?: string; // Backwards compatible alias
+  type: ChequeType;
+  partyType: ChequePartyType;
+  partyId?: string;
   partyName: string;
+  paidBy?: string; // Legacy compatibility
+  holderName?: string; // Legacy compatibility
   
-  bankName: string; // The bank written on the cheque
+  // Third party fields
+  thirdPartyPhone?: string;
+  thirdPartyAddress?: string;
+  thirdPartyReference?: string;
+  thirdPartyNotes?: string;
+
+  // Bank & Account details
+  bankName?: string;
+  branch?: string;
+  accountNumber?: string;
+  bankAccountId?: string;
+  
+  // Amounts & Currency
   amount: number;
+  currency?: string; // Default: "LKR"
   
-  issueDate: string;
-  depositDate: string;
-  
-  status: "pending" | "deposited" | "cleared" | "bounced" | "returned";
-  
-  // If deposited/cleared in our bank
+  // Dates
+  chequeDate?: string; // Due date / maturity date
+  dueDate?: string; // Legacy alias
+  issueDate?: string;
+  depositDate?: string;
+  receivedDate?: string;
+  issuedDate?: string;
+
+  // Reference & Documentation
+  description?: string;
+  reference?: string;
+  notes?: string;
+  attachmentUrl?: string;
+
+  // Status
+  status: ChequeStatus;
+
+  // Transfer specific details
+  isTransferred?: boolean;
+  transferredToPartyType?: ChequePartyType;
+  transferredToPartyId?: string;
+  transferredToPartyName?: string;
+  transferredDate?: string;
+  transferredReference?: string;
+  transferredNotes?: string;
+  transferHistory?: ChequeTransferHistory[];
+
+  // Bank clearing & ledger
   depositedBankId?: string;
   transactionId?: string;
-  
-  notes?: string;
-  
+
+  // Soft delete & tracking
+  isDeleted?: boolean;
+  deletedAt?: number;
+  deletedBy?: string;
+
   createdAt: number;
   updatedAt: number;
   createdBy?: string;
@@ -317,8 +392,25 @@ export interface NotebookNote {
   id?: string;
   title: string;
   body: string;
+  content?: string; // Legacy alias
   status: "open" | "completed";
   createdAt: number;
   updatedAt: number;
   createdBy: string;
 }
+
+export interface NotebookPageItem {
+  pageNumber: number;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface UserNotebook {
+  userId: string;
+  pages: NotebookPageItem[];
+  activePageIndex?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+

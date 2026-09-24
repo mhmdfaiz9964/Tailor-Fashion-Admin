@@ -51,24 +51,30 @@ export const listenTransactionsByBank = (bankId: string, callback: (transactions
 export const listenTransactionsByCustomer = (customerId: string, callback: (transactions: Transaction[]) => void) => {
   const q = query(
     collection(db, "transactions"),
-    where("customerId", "==", customerId),
-    orderBy("createdAt", "desc")
+    where("customerId", "==", customerId)
   );
   return onSnapshot(q, (snapshot) => {
-    const data = snapshot.docs.map(doc => doc.data() as Transaction);
+    const data = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Transaction))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     callback(data);
+  }, (err) => {
+    console.error("listenTransactionsByCustomer error:", err);
   });
 };
 
 export const listenTransactionsBySupplier = (supplierId: string, callback: (transactions: Transaction[]) => void) => {
   const q = query(
     collection(db, "transactions"),
-    where("supplierId", "==", supplierId),
-    orderBy("createdAt", "desc")
+    where("supplierId", "==", supplierId)
   );
   return onSnapshot(q, (snapshot) => {
-    const data = snapshot.docs.map(doc => doc.data() as Transaction);
+    const data = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Transaction))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     callback(data);
+  }, (err) => {
+    console.error("listenTransactionsBySupplier error:", err);
   });
 };
 
