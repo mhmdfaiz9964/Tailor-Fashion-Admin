@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Filter, Edit, Trash2, Mail, Phone, User, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Mail, Phone, User, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Customer } from "@/types";
 import { listenCustomers } from "@/lib/services/customers";

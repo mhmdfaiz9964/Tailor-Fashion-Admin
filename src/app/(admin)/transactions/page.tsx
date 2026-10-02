@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Transaction } from "@/types";
 import { getTransactions } from "@/lib/services/transactions";
-import { Search, Download, Printer, Filter } from "lucide-react";
+import { Search, Download, Printer } from "lucide-react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";

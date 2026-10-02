@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Expense } from "@/types";
 import { listenExpenses } from "@/lib/services/expenses";
-import { Search, Download, Printer, ArrowLeft } from "lucide-react";
+import { Download, Printer, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";

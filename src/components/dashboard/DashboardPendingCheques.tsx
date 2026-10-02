@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Cheque } from "@/types";
 import { 
   FileCheck, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, 
-  Calendar, Building2, Eye, ExternalLink, Clock, AlertTriangle, CheckCircle2 
+  Building2, Eye, ExternalLink, CheckCircle2 
 } from "lucide-react";
 import Link from "next/link";
 import ChequeStatusBadge from "@/components/cheques/ChequeStatusBadge";

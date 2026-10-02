@@ -3,8 +3,8 @@
 import { useState, useMemo } from "react";
 import { Invoice, BankAccount } from "@/types";
 import { 
-  FileText, Calendar, DollarSign, Eye, 
-  CheckCircle2, ArrowRight, ExternalLink, AlertTriangle 
+  FileText, DollarSign, Eye, 
+  CheckCircle2, ArrowRight, ExternalLink 
 } from "lucide-react";
 import Link from "next/link";
 import AddPaymentModal from "@/components/invoices/AddPaymentModal";

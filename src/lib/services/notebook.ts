@@ -1,6 +1,6 @@
 import { collection, doc, setDoc, updateDoc, deleteDoc, query, orderBy, onSnapshot, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { NotebookNote, UserNotebook, NotebookPageItem } from "@/types";
+import { NotebookNote, UserNotebook } from "@/types";
 
 const NOTEBOOK_COLLECTION = "notebook";
 const USER_NOTEBOOKS_COLLECTION = "user_notebooks";

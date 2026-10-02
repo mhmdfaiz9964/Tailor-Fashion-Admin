@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Customer, Supplier, BankAccount, ChequePartyType } from "@/types";
 import { getCustomers } from "@/lib/services/customers";
@@ -11,7 +11,7 @@ import { ArrowLeft, ArrowDownLeft, ArrowUpRight, User, Building2, Globe, Calenda
 import Link from "next/link";
 import toast from "react-hot-toast";
 
-export default function CreateChequePage() {
+function CreateChequeForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -508,5 +508,13 @@ export default function CreateChequePage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function CreateChequePage() {
+  return (
+    <Suspense fallback={<div className="p-12 text-center text-slate-500">Loading cheque creator...</div>}>
+      <CreateChequeForm />
+    </Suspense>
   );
 }

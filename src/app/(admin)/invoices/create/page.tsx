@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,8 +9,6 @@ import { createInvoice } from "@/lib/services/invoices";
 import { listenCustomers } from "@/lib/services/customers";
 import { listenProducts } from "@/lib/services/products";
 import { listenBanks } from "@/lib/services/banks";
-import { getDoc, doc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Customer, Product, BankAccount } from "@/types";
 import {
   Plus, Trash2, Copy, Calendar,
@@ -27,7 +25,6 @@ export default function InvoiceCreatePage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [banks, setBanks] = useState<BankAccount[]>([]);
-  const [companyProfile, setCompanyProfile] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(false);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [showPreview, setShowPreview] = useState(false);
@@ -44,8 +41,8 @@ export default function InvoiceCreatePage() {
       customerEmail: "",
       customerAddress: "",
       invoiceDate: new Date().toISOString().split("T")[0],
-      dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      paymentTerms: "Net 14 Days",
+      dueDate: "",
+      paymentTerms: "Due on Receipt",
       items: [
         { id: "1", code: "", productName: "", qty: 1, rate: 0, amount: 0 },
         { id: "2", code: "", productName: "", qty: 1, rate: 0, amount: 0 },
@@ -85,16 +82,6 @@ export default function InvoiceCreatePage() {
     const unsubC = listenCustomers(setCustomers);
     const unsubP = listenProducts(setProducts);
     const unsubB = listenBanks((b) => setBanks(b.filter((x) => x.status === "active")));
-
-    const fetchCompany = async () => {
-      try {
-        const snap = await getDoc(doc(db, "settings", "company_profile"));
-        if (snap.exists()) setCompanyProfile(snap.data());
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    fetchCompany();
 
     return () => { unsubC(); unsubP(); unsubB(); };
   }, []);
@@ -218,7 +205,6 @@ export default function InvoiceCreatePage() {
     if (errors.invoiceNo) msgs.push("Invoice number is required");
     if (errors.customerId) msgs.push("Please select a customer");
     if (errors.invoiceDate) msgs.push("Invoice date is required");
-    if (errors.dueDate) msgs.push("Due date is required");
     if (errors.items) msgs.push("Check your items — make sure at least one has a product name");
     if (errors.bankId) msgs.push(errors.bankId.message || "Bank is required");
     if (errors.chequeNumber) msgs.push(errors.chequeNumber.message || "Cheque number required");
@@ -332,7 +318,7 @@ export default function InvoiceCreatePage() {
               {/* Due Date */}
               <div className="flex items-center">
                 <div className="w-28 sm:w-40 flex items-center justify-between text-slate-600 font-bold text-xs sm:text-sm bg-primary/5 px-2 sm:px-3 py-2 rounded-l-lg border border-r-0 border-primary/20">
-                  <div className="flex items-center gap-1 sm:gap-2"><Calendar className="w-3 h-3 sm:w-4 sm:h-4 text-primary" /> Due Date</div>
+                  <div className="flex items-center gap-1 sm:gap-2"><Calendar className="w-3 h-3 sm:w-4 sm:h-4 text-primary" /> Due Date (Opt)</div>
                   <span>:</span>
                 </div>
                 <div className="flex-1">

@@ -3,7 +3,7 @@
 import { 
   FileText, DollarSign, FilePlus, UserPlus, 
   Briefcase, Package, ShoppingCart, BookOpen, 
-  Sparkles, ArrowRight 
+  Sparkles 
 } from "lucide-react";
 import Link from "next/link";
 

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Customer, Supplier } from "@/types";
 import { 
   Users, Briefcase, CheckCircle2, ArrowRight, 
-  Phone, AlertCircle, DollarSign, ExternalLink 
+  Phone 
 } from "lucide-react";
 import Link from "next/link";
 
@@ -191,7 +191,7 @@ export default function PendingDuesSection({ customers, suppliers }: Props) {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h4 className="text-sm font-bold text-slate-800">
-                Don't have any due to pay for suppliers
+                Don&apos;t have any due to pay for suppliers
               </h4>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                 All vendor invoices, fabric purchases, and supplier accounts are fully settled.

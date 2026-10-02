@@ -1,4 +1,4 @@
-import { collection, doc, setDoc, getDocs, query, orderBy, where, onSnapshot, QueryConstraint, deleteDoc, updateDoc, getDoc } from "firebase/firestore";
+import { collection, doc, setDoc, getDocs, query, orderBy, onSnapshot, QueryConstraint, deleteDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { Transaction } from "@/types";
 

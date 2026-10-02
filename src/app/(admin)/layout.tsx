@@ -34,19 +34,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50 relative">
-      {/* Sidebar — sticky positioning handled internally */}
-      <Sidebar
-        collapsed={collapsed}
-        onToggle={() => setCollapsed(!collapsed)}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
+    <div className="min-h-screen flex bg-slate-50 relative print:bg-white">
+      {/* Sidebar — hidden on print */}
+      <div className="print:hidden">
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={() => setCollapsed(!collapsed)}
+          mobileOpen={mobileOpen}
+          onMobileClose={() => setMobileOpen(false)}
+        />
+      </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Topbar */}
-        <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 shrink-0 sticky top-0 z-30">
+      <div className="flex-1 flex flex-col min-w-0 print:block">
+        {/* Topbar — hidden on print */}
+        <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 shrink-0 sticky top-0 z-30 print:hidden">
           <div className="flex items-center gap-3">
             {/* Mobile hamburger */}
             <button
@@ -66,11 +68,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        {/* Page Content — this is the only scrollable area */}
-        <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">{children}</main>
+        {/* Page Content — clean in print */}
+        <main className="flex-1 p-4 lg:p-6 overflow-x-hidden print:p-0 print:overflow-visible">{children}</main>
       </div>
 
-      <FloatingActionButton />
+      <div className="print:hidden">
+        <FloatingActionButton />
+      </div>
       <Toaster position="bottom-center" />
     </div>
   );

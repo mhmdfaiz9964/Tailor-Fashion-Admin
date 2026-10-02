@@ -3,8 +3,7 @@
 import { useMemo } from "react";
 import { Transaction, Invoice } from "@/types";
 import { 
-  FileText, ShoppingCart, UserPlus, FileCheck, 
-  Building2, ArrowDownLeft, ArrowUpRight, DollarSign, 
+  FileText, ArrowDownLeft, ArrowUpRight, 
   Activity, Clock 
 } from "lucide-react";
 import Link from "next/link";

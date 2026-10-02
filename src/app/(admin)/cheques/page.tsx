@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import { Cheque, Customer, Supplier, BankAccount } from "@/types";
 import { listenCheques } from "@/lib/services/cheques";
 import { listenBanks } from "@/lib/services/banks";
@@ -9,7 +10,6 @@ import { listenSuppliers } from "@/lib/services/suppliers";
 import { useAuth } from "@/contexts/AuthContext";
 
 import ChequeStatusBadge from "@/components/cheques/ChequeStatusBadge";
-import ChequePartyBadge from "@/components/cheques/ChequePartyBadge";
 import ChequeDetailsModal from "@/components/cheques/ChequeDetailsModal";
 import TransferChequeModal from "@/components/cheques/TransferChequeModal";
 import CreateChequeModal from "@/components/cheques/CreateChequeModal";
@@ -525,12 +525,12 @@ export default function ChequesPage() {
                     <tr key={c.id} className="hover:bg-slate-50/80 transition">
                       {/* Cheque No */}
                       <td className="px-6 py-4">
-                        <button
-                          onClick={() => setViewCheque(c)}
+                        <Link
+                          href={`/cheques/${c.id}`}
                           className="font-mono font-bold text-primary hover:underline flex items-center gap-1.5"
                         >
                           {c.chequeNo}
-                        </button>
+                        </Link>
                         {c.reference && (
                           <span className="text-[11px] text-slate-400 block font-normal">
                             Ref: {c.reference}

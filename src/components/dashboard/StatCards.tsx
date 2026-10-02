@@ -1,5 +1,5 @@
 import { 
-  TrendingUp, Users, Package, FileText, 
+  TrendingUp, Users, FileText, 
   AlertCircle, Briefcase, DollarSign, Wallet 
 } from "lucide-react";
 

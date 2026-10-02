@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { getDoc, doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, collection, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Invoice, Payment } from "@/types";
+import { Invoice, Payment, Return } from "@/types";
 import { listenInvoicePayments } from "@/lib/services/payments";
-import { ArrowLeft, Printer, Download, Edit, Phone, Mail, MapPin, CheckCircle, FileText, Calendar, DollarSign } from "lucide-react";
+import { ArrowLeft, Printer, Download, Edit, Phone, Mail, MapPin, CheckCircle, FileText, Calendar, DollarSign, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -17,18 +17,11 @@ export default function InvoiceDetailPage() {
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [companyProfile, setCompanyProfile] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [returns, setReturns] = useState<Return[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!invoiceId) return;
-
-    // Fetch company profile safely
-    getDoc(doc(db, "settings", "company_profile"))
-      .then((compSnap) => {
-        if (compSnap.exists()) setCompanyProfile(compSnap.data());
-      })
-      .catch((e) => console.error("Company profile error:", e));
 
     // Real-time listener for the invoice document
     const unsubInvoice = onSnapshot(
@@ -49,9 +42,17 @@ export default function InvoiceDetailPage() {
 
     const unsubPayments = listenInvoicePayments(invoiceId, setPayments);
 
+    const qReturns = query(collection(db, "returns"), where("invoiceId", "==", invoiceId));
+    const unsubReturns = onSnapshot(qReturns, (snapshot) => {
+      setReturns(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Return)));
+    }, (err) => {
+      console.error("Returns listener error:", err);
+    });
+
     return () => {
       unsubInvoice();
       unsubPayments();
+      unsubReturns();
     };
   }, [invoiceId]);
 
@@ -105,6 +106,12 @@ export default function InvoiceDetailPage() {
           >
             <Edit className="w-4 h-4 mr-2" /> Edit
           </Link>
+          <Link 
+            href={`/returns/create?invoiceId=${invoice.id}`}
+            className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition flex items-center"
+          >
+            <RefreshCw className="w-4 h-4 mr-2 text-primary" /> Return
+          </Link>
           <button 
             onClick={handleDownloadPDF}
             className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition flex items-center"
@@ -144,7 +151,7 @@ export default function InvoiceDetailPage() {
         </div>
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-center">
           <span className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Due Date</span>
-          <span className="text-2xl font-bold text-slate-900">{new Date(invoice.dueDate).toLocaleDateString()}</span>
+          <span className="text-2xl font-bold text-slate-900">{invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "Not set"}</span>
           <span className="text-sm font-medium text-slate-500 mt-1">{invoice.paymentTerms}</span>
         </div>
       </div>
@@ -201,7 +208,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div className="flex-1 px-3 py-2 border border-slate-300 rounded-r-lg bg-slate-50">
                   <div className="text-sm font-medium text-slate-900 text-right">
-                    {new Date(invoice.dueDate).toLocaleDateString()}
+                    {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "Not set"}
                   </div>
                 </div>
               </div>
@@ -373,6 +380,49 @@ export default function InvoiceDetailPage() {
                     <td className="px-6 py-4 capitalize font-medium">{pay.paymentMethod}</td>
                     <td className="px-6 py-4 text-slate-500">{pay.reference || "-"}</td>
                     <td className="px-6 py-4 text-right font-bold text-success">Rs. {pay.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+
+      {/* Related Sales Returns Section */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mt-6 print:hidden">
+        <div className="p-6 border-b border-slate-200 flex justify-between items-center">
+          <h3 className="text-lg font-bold text-slate-900">Related Sales Returns</h3>
+          <Link 
+            href={`/returns/create?invoiceId=${invoice.id}`}
+            className="text-sm font-bold text-primary hover:underline flex items-center gap-1"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> + New Return
+          </Link>
+        </div>
+        <div className="p-0">
+          {returns.length === 0 ? (
+            <div className="p-8 text-center text-slate-500 text-sm">No sales returns recorded for this invoice.</div>
+          ) : (
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="px-6 py-3 font-medium">Return No</th>
+                  <th className="px-6 py-3 font-medium">Date</th>
+                  <th className="px-6 py-3 font-medium">Items Returned</th>
+                  <th className="px-6 py-3 font-medium">Refund Method</th>
+                  <th className="px-6 py-3 font-medium text-right">Refund Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-slate-800">
+                {returns.map(ret => (
+                  <tr key={ret.id} className="hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 font-bold text-primary">{ret.returnNo}</td>
+                    <td className="px-6 py-4">{new Date(ret.returnDate).toLocaleDateString()}</td>
+                    <td className="px-6 py-4">
+                      {ret.items?.map(it => `${it.productName} (${it.qtyReturned})`).join(", ") || "-"}
+                    </td>
+                    <td className="px-6 py-4 capitalize font-medium">{ret.refundMethod?.replace('_', ' ')}</td>
+                    <td className="px-6 py-4 text-right font-bold text-danger">Rs. {ret.totalRefundAmount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
                   </tr>
                 ))}
               </tbody>

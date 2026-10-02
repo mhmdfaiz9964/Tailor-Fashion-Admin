@@ -1,7 +1,7 @@
 import { db } from "../firebase";
 import { 
-  collection, doc,  onSnapshot, 
-  query, orderBy, writeBatch, increment,
+  collection, doc, onSnapshot, 
+  query, writeBatch, increment,
   where
 } from "firebase/firestore";
 import { Invoice } from "@/types";

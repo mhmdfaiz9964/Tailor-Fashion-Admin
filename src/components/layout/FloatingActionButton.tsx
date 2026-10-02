@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, CheckSquare, FileText, UserPlus, ShoppingCart, Package } from "lucide-react";
+import { Plus, FileText, UserPlus, ShoppingCart, Package } from "lucide-react";
 import Link from "next/link";
 
 export default function FloatingActionButton() {

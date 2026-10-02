@@ -119,7 +119,7 @@ export default function CreateExpensePage() {
               <select 
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none bg-white"
                 value={formData.expenseType}
-                onChange={e => setFormData({...formData, expenseType: e.target.value as any})}
+                onChange={e => setFormData({...formData, expenseType: e.target.value as "daily" | "weekly" | "monthly" | "once" | "extra"})}
               >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>

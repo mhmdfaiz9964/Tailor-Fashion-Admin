@@ -17,9 +17,7 @@ import {
   Loader2, 
   Printer, 
   Type, 
-  Palette,
-  Layers,
-  Sparkles
+  Layers
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -188,7 +186,7 @@ export default function NotebookPage() {
             activePageIndex,
             updatedAt: Date.now()
           }));
-        } catch (e) {
+        } catch {
           // Ignore
         }
       }

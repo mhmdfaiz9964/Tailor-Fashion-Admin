@@ -27,7 +27,6 @@ export default function InvoiceEditPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [banks, setBanks] = useState<BankAccount[]>([]);
-  const [companyProfile, setCompanyProfile] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [originalInvoice, setOriginalInvoice] = useState<Invoice | null>(null);
   
   const [loading, setLoading] = useState(true);
@@ -47,12 +46,7 @@ export default function InvoiceEditPage() {
     
     const fetchData = async () => {
       try {
-        const [compSnap, invSnap] = await Promise.all([
-          getDoc(doc(db, "settings", "company_profile")),
-          getDoc(doc(db, "invoices", invoiceId))
-        ]);
-        
-        if (compSnap.exists()) setCompanyProfile(compSnap.data());
+        const invSnap = await getDoc(doc(db, "invoices", invoiceId));
         
         if (invSnap.exists()) {
           const inv = invSnap.data() as Invoice;
@@ -66,7 +60,7 @@ export default function InvoiceEditPage() {
             customerEmail: inv.customerEmail,
             customerAddress: inv.customerAddress,
             invoiceDate: inv.invoiceDate,
-            dueDate: inv.dueDate,
+            dueDate: inv.dueDate || "",
             paymentTerms: inv.paymentTerms,
             items: inv.items,
             subTotal: inv.subTotal,
@@ -273,7 +267,7 @@ export default function InvoiceEditPage() {
 
               <div className="flex items-center">
                 <div className="w-40 flex items-center justify-between text-slate-600 font-bold text-sm bg-primary/5 px-3 py-2 rounded-l-lg border border-r-0 border-primary/20">
-                  <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /> Due Date</div>
+                  <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /> Due Date (Opt)</div>
                   <span>:</span>
                 </div>
                 <div className="flex-1">

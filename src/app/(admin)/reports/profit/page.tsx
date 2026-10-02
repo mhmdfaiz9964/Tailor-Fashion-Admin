@@ -5,9 +5,8 @@ import { Invoice, Expense, Purchase } from "@/types";
 import { listenInvoices } from "@/lib/services/invoices";
 import { listenExpenses } from "@/lib/services/expenses";
 import { listenPurchases } from "@/lib/services/purchases";
-import { ArrowLeft, Printer, Download } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
 import Link from "next/link";
-import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 

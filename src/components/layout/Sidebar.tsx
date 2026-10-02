@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, FileText, ShoppingCart,
   Package, ChevronDown, ChevronRight, LogOut,
   FolderOpen, Settings, CreditCard, RefreshCw, BarChart2, Briefcase, Wallet,
-  Menu, X, ChevronLeft
+  X, ChevronLeft
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";

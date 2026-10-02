@@ -24,7 +24,7 @@ export const invoiceFormSchema = z.object({
   customerAddress: z.string().optional(),
 
   invoiceDate: z.string().min(1, "Date is required"),
-  dueDate: z.string().min(1, "Due date is required"),
+  dueDate: z.string().optional().default(""),
   paymentTerms: z.enum(["Due on Receipt", "Net 7 Days", "Net 14 Days", "Net 30 Days"]),
 
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),

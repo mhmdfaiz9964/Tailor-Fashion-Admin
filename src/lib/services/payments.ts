@@ -14,14 +14,22 @@ export const createPayment = async (data: Omit<Payment, "id" | "createdAt" | "up
   const newRef = doc(collection(db, PAYMENTS_COLLECTION));
   const txRef = doc(collection(db, "transactions"));
   
+  const isPaymentIn = data.paymentType === "in" || (!data.paymentType && data.partyType === "customer");
+  const paymentType: "in" | "out" = isPaymentIn ? "in" : "out";
+  const amount = Number(data.amount) || 0;
+
   const payment: Record<string, any> = { // eslint-disable-line @typescript-eslint/no-explicit-any
     ...data,
     id: newRef.id,
-    amount: Number(data.amount) || 0,
-    partyType: data.partyType || "customer",
+    paymentType,
+    category: data.category || (isPaymentIn ? "Customer Payment" : "Supplier Payment"),
+    status: data.status || "completed",
+    amount,
+    partyType: data.partyType || (isPaymentIn ? "customer" : "supplier"),
     partyId: data.partyId || "",
     partyName: data.partyName || "",
     invoiceId: data.invoiceId || "",
+    purchaseId: data.purchaseId || "",
     bankId: data.bankId || "",
     chequeNumber: data.chequeNumber || "",
     reference: data.reference || "",
@@ -42,14 +50,14 @@ export const createPayment = async (data: Omit<Payment, "id" | "createdAt" | "up
   
   const txRecord: Record<string, any> = { // eslint-disable-line @typescript-eslint/no-explicit-any
     id: txRef.id,
-    type: data.partyType === "customer" ? "credit" : "debit", 
+    type: isPaymentIn ? "credit" : "debit", 
     sourceType: "payment",
     sourceId: newRef.id,
     bankId: data.bankId || "",
-    amount: Number(data.amount) || 0,
+    amount,
     paymentMethod: data.paymentMethod || "cash",
     reference: data.reference || "",
-    note: data.note || `Payment ${data.partyType === "customer" ? "received from" : "sent to"} ${data.partyName || ""}`,
+    note: data.note || `Payment ${isPaymentIn ? "received from" : "sent to"} ${data.partyName || ""}`,
     date: data.paymentDate || new Date().toISOString(),
     createdAt: Date.now(),
   };
@@ -61,43 +69,74 @@ export const createPayment = async (data: Omit<Payment, "id" | "createdAt" | "up
   }
   batch.set(txRef, txRecord);
 
+  // Customer or Supplier balance effect
   if (data.partyType === "customer" && data.partyId) {
     const customerRef = doc(db, "customers", data.partyId);
-    batch.set(customerRef, {
-      totalPaid: increment(Number(data.amount) || 0),
-      pendingBalance: increment(-(Number(data.amount) || 0)),
-      updatedAt: Date.now(),
-    }, { merge: true });
+    if (isPaymentIn) {
+      batch.set(customerRef, {
+        totalPaid: increment(amount),
+        pendingBalance: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } else {
+      // Customer Refund
+      batch.set(customerRef, {
+        totalPaid: increment(-amount),
+        pendingBalance: increment(amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    }
   } else if (data.partyType === "supplier" && data.partyId) {
     const supplierRef = doc(db, "suppliers", data.partyId);
-    batch.set(supplierRef, {
-      totalPaid: increment(Number(data.amount) || 0),
-      pendingBalance: increment(-(Number(data.amount) || 0)),
-      updatedAt: Date.now(),
-    }, { merge: true });
+    if (!isPaymentIn) {
+      // Outgoing payment to supplier
+      batch.set(supplierRef, {
+        totalPaid: increment(amount),
+        pendingBalance: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } else {
+      // Refund received from supplier
+      batch.set(supplierRef, {
+        totalPaid: increment(-amount),
+        pendingBalance: increment(amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    }
   }
 
+  // Invoice / Purchase settlement
   if (data.invoiceId) {
     const invoiceRef = doc(db, "invoices", data.invoiceId);
     batch.set(invoiceRef, {
-      paidAmount: increment(Number(data.amount) || 0),
-      dueAmount: increment(-(Number(data.amount) || 0)),
+      paidAmount: increment(amount),
+      dueAmount: increment(-amount),
       updatedAt: Date.now(),
     }, { merge: true });
   }
 
+  if (data.purchaseId) {
+    const purchaseRef = doc(db, "purchases", data.purchaseId);
+    batch.set(purchaseRef, {
+      paidAmount: increment(amount),
+      dueAmount: increment(-amount),
+      updatedAt: Date.now(),
+    }, { merge: true });
+  }
+
+  // Bank account balance
   if (data.paymentMethod === "bank" && data.bankId) {
     const bankRef = doc(db, "banks", data.bankId);
-    if (data.partyType === "customer") {
+    if (isPaymentIn) {
       batch.set(bankRef, {
-        currentBalance: increment(Number(data.amount) || 0),
-        totalCredit: increment(Number(data.amount) || 0),
+        currentBalance: increment(amount),
+        totalCredit: increment(amount),
         updatedAt: Date.now(),
       }, { merge: true });
     } else {
       batch.set(bankRef, {
-        currentBalance: increment(-(Number(data.amount) || 0)),
-        totalDebit: increment(Number(data.amount) || 0),
+        currentBalance: increment(-amount),
+        totalDebit: increment(amount),
         updatedAt: Date.now(),
       }, { merge: true });
     }
@@ -105,6 +144,96 @@ export const createPayment = async (data: Omit<Payment, "id" | "createdAt" | "up
 
   await batch.commit();
   return payment as Payment;
+};
+
+export const deletePayment = async (payment: Payment) => {
+  if (!payment.id) return;
+  const batch = writeBatch(db);
+  const isPaymentIn = payment.paymentType === "in" || (!payment.paymentType && payment.partyType === "customer");
+  const amount = Number(payment.amount) || 0;
+
+  // Rollback party ledger
+  if (payment.partyType === "customer" && payment.partyId) {
+    const customerRef = doc(db, "customers", payment.partyId);
+    if (isPaymentIn) {
+      batch.set(customerRef, {
+        totalPaid: increment(-amount),
+        pendingBalance: increment(amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } else {
+      batch.set(customerRef, {
+        totalPaid: increment(amount),
+        pendingBalance: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    }
+  } else if (payment.partyType === "supplier" && payment.partyId) {
+    const supplierRef = doc(db, "suppliers", payment.partyId);
+    if (!isPaymentIn) {
+      batch.set(supplierRef, {
+        totalPaid: increment(-amount),
+        pendingBalance: increment(amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } else {
+      batch.set(supplierRef, {
+        totalPaid: increment(amount),
+        pendingBalance: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    }
+  }
+
+  // Rollback invoice if tied
+  if (payment.invoiceId) {
+    const invoiceRef = doc(db, "invoices", payment.invoiceId);
+    batch.set(invoiceRef, {
+      paidAmount: increment(-amount),
+      dueAmount: increment(amount),
+      updatedAt: Date.now(),
+    }, { merge: true });
+  }
+
+  // Rollback purchase if tied
+  if (payment.purchaseId) {
+    const purchaseRef = doc(db, "purchases", payment.purchaseId);
+    batch.set(purchaseRef, {
+      paidAmount: increment(-amount),
+      dueAmount: increment(amount),
+      updatedAt: Date.now(),
+    }, { merge: true });
+  }
+
+  // Rollback bank balance if applicable
+  if (payment.paymentMethod === "bank" && payment.bankId) {
+    const bankRef = doc(db, "banks", payment.bankId);
+    if (isPaymentIn) {
+      batch.set(bankRef, {
+        currentBalance: increment(-amount),
+        totalCredit: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } else {
+      batch.set(bankRef, {
+        currentBalance: increment(amount),
+        totalDebit: increment(-amount),
+        updatedAt: Date.now(),
+      }, { merge: true });
+    }
+  }
+
+  // Delete transaction if exists
+  if (payment.transactionId) {
+    const txRef = doc(db, "transactions", payment.transactionId);
+    batch.delete(txRef);
+  }
+
+  // Delete payment document
+  const paymentRef = doc(db, PAYMENTS_COLLECTION, payment.id);
+  batch.delete(paymentRef);
+
+  await batch.commit();
 };
 
 export const listenPayments = (callback: (payments: Payment[]) => void) => {

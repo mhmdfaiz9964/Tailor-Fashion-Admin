@@ -110,7 +110,7 @@ export default function CashBookPage() {
       setReference("");
       setNote("");
       loadData();
-    } catch (error) {
+    } catch {
       toast.error("Failed to record cash");
     }
     setSaving(false);

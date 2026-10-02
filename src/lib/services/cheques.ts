@@ -211,6 +211,18 @@ export const getChequeById = async (id: string): Promise<Cheque | null> => {
   return cheque.isDeleted ? null : cheque;
 };
 
+export const listenCheque = (id: string, callback: (cheque: Cheque | null) => void) => {
+  const docRef = doc(db, "cheques", id);
+  return onSnapshot(docRef, (docSnap) => {
+    if (!docSnap.exists()) {
+      callback(null);
+      return;
+    }
+    const cheque = normalizeCheque(docSnap.data(), docSnap.id);
+    callback(cheque.isDeleted ? null : cheque);
+  });
+};
+
 /**
  * Create a new cheque document (In or Out, supporting Customer, Supplier, or Third Party)
  */
@@ -435,6 +447,11 @@ export const updateChequeStatus = async (
   // Prevent multiple clearings
   if (cheque.status === "cleared" && newStatus !== "cleared") {
     throw new Error("Cannot change status of an already cleared cheque. Reverse the transaction manually.");
+  }
+
+  // Prevent clearing directly from bounced or cancelled without reset
+  if ((cheque.status === "bounced" || cheque.status === "cancelled") && newStatus === "cleared") {
+    throw new Error(`Cannot clear a ${cheque.status} cheque directly. Please re-open it to pending first.`);
   }
 
   const updates: any = { // eslint-disable-line @typescript-eslint/no-explicit-any

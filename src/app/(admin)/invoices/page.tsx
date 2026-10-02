@@ -8,11 +8,13 @@ import { Invoice } from "@/types";
 import { collection, doc, getDocs, query, updateDoc, where } from "firebase/firestore";
 import { DollarSign, Edit, Eye, Plus, Printer, Search, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 const ITEMS_PER_PAGE = 10;
 
 export default function InvoicesPage() {
+  const router = useRouter();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -163,19 +165,23 @@ export default function InvoicesPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-slate-800">
                   {paginatedInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50 transition group">
+                    <tr 
+                      key={inv.id} 
+                      onClick={() => router.push(`/invoices/${inv.id}`)}
+                      className="hover:bg-slate-50 transition group cursor-pointer"
+                    >
                       <td className="px-6 py-4 font-bold text-slate-900">
-                        <Link href={`/invoices/${inv.id}`} className="hover:text-primary transition">
+                        <span className="text-primary hover:underline font-mono">
                           {inv.prefix}
                           {inv.invoiceNo}
-                        </Link>
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <p className="font-bold text-slate-900">{inv.customerName || "Unknown"}</p>
                         <p className="text-xs text-slate-500">{inv.customerPhone}</p>
                       </td>
                       <td className="px-6 py-4 text-slate-600">{new Date(inv.invoiceDate).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 text-slate-600">{new Date(inv.dueDate).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-slate-600">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "-"}</td>
                       <td className="px-6 py-4 text-right font-medium">Rs. {(inv.total || 0).toLocaleString()}</td>
                       <td className="px-6 py-4 text-right font-medium text-success">Rs. {(inv.paidAmount || 0).toLocaleString()}</td>
                       <td className="px-6 py-4 text-right font-bold text-danger">Rs. {(inv.dueAmount || 0).toLocaleString()}</td>
@@ -184,7 +190,7 @@ export default function InvoicesPage() {
                           {inv.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-6 py-4 text-center" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                           <Link
                             href={`/invoices/${inv.id}`}

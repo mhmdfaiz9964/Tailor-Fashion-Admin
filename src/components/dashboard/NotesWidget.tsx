@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Plus, BookOpen, ExternalLink, StickyNote, CheckCircle2 } from "lucide-react";
+import { Plus, BookOpen, ExternalLink, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { listenNotes } from "@/lib/services/notebook";
 import { NotebookNote } from "@/types";

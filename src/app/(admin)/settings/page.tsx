@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, Settings as SettingsIcon, Building, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Building, ShieldCheck } from "lucide-react";
 
 export default function SettingsPage() {
   return (

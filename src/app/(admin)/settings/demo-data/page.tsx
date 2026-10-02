@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, setDoc, getDocs, query, deleteDoc, where, writeBatch } from "firebase/firestore";
+import { collection, doc, setDoc, getDocs, deleteDoc } from "firebase/firestore";
 import { AlertCircle, CheckCircle, Loader2, Trash2, Database, Rocket } from "lucide-react";
 import Link from "next/link";
 

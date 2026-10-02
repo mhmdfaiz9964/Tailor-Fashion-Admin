@@ -111,7 +111,7 @@ export interface Invoice {
   customerAddress: string;
   
   invoiceDate: string; // ISO String (or Timestamp)
-  dueDate: string; // ISO String
+  dueDate?: string; // Optional ISO String
   paymentTerms: "Due on Receipt" | "Net 7 Days" | "Net 14 Days" | "Net 30 Days";
   
   items: InvoiceItem[];
@@ -146,9 +146,12 @@ export interface Invoice {
 
 export interface Payment {
   id?: string;
-  partyType: "customer" | "supplier";
+  paymentType?: "in" | "out"; // "in" = Money coming into business, "out" = Money going out
+  partyType: "customer" | "supplier" | "other";
   partyId: string;
   partyName: string;
+  category?: string; // e.g. Customer Payment, Supplier Payment, Customer Refund, Business Expense, Other Income
+  status?: string; // completed, pending, cancelled
   
   invoiceId?: string; // If tied to a specific invoice
   purchaseId?: string;
@@ -412,5 +415,33 @@ export interface UserNotebook {
   activePageIndex?: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface Category {
+  id?: string;
+  name: string;
+  description?: string;
+  count?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type StockAdjustmentType = "increase" | "decrease";
+
+export interface StockAdjustment {
+  id?: string;
+  adjustmentNo: string;
+  productId: string;
+  productName: string;
+  productCode?: string;
+  type: StockAdjustmentType;
+  quantity: number;
+  reason: string;
+  note?: string;
+  date: string; // ISO string
+  previousStock: number;
+  newStock: number;
+  createdAt: number;
+  createdBy?: string;
 }
 
