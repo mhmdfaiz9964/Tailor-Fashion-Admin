@@ -107,12 +107,18 @@ export default function InvoiceCreatePage() {
 
   // Sync to form state so validation and data submission always match
   useEffect(() => {
-    setValue("subTotal", computedSubTotal);
-    setValue("discountAmount", computedDiscountAmount);
-    setValue("total", computedTotal);
-    setValue("paidAmount", computedPaidAmount);
-    setValue("dueAmount", computedDueAmount);
-  }, [computedSubTotal, computedDiscountAmount, computedTotal, computedPaidAmount, computedDueAmount, setValue]);
+    const curSub = getValues("subTotal");
+    const curDisc = getValues("discountAmount");
+    const curTot = getValues("total");
+    const curPaid = getValues("paidAmount");
+    const curDue = getValues("dueAmount");
+
+    if (curSub !== computedSubTotal) setValue("subTotal", computedSubTotal);
+    if (curDisc !== computedDiscountAmount) setValue("discountAmount", computedDiscountAmount);
+    if (curTot !== computedTotal) setValue("total", computedTotal);
+    if (curPaid !== computedPaidAmount) setValue("paidAmount", computedPaidAmount);
+    if (curDue !== computedDueAmount) setValue("dueAmount", computedDueAmount);
+  }, [computedSubTotal, computedDiscountAmount, computedTotal, computedPaidAmount, computedDueAmount, setValue, getValues]);
 
   // Handlers
   const handleCustomerChange = (customerId: string) => {
@@ -129,16 +135,55 @@ export default function InvoiceCreatePage() {
   const handleProductSelect = (index: number, productId: string) => {
     const prod = products.find((p) => p.id === productId);
     if (prod) {
-      setValue(`items.${index}.productId`, prod.id);
-      setValue(`items.${index}.productName`, prod.name);
-      setValue(`items.${index}.code`, prod.productCode || "");
-      setValue(`items.${index}.rate`, prod.salePrice || 0);
-      setValue(`items.${index}.unit`, prod.unit || "");
-      setValue(`items.${index}.productImage`, prod.images?.[0] || "");
-      setValue(`items.${index}.description`, prod.description || "");
-      const qty = Number(getValues(`items.${index}.qty`)) || 1;
-      setValue(`items.${index}.qty`, qty);
-      setValue(`items.${index}.amount`, qty * (prod.salePrice || 0));
+      const salePrice = Number(prod.salePrice) || 0;
+      const currentQty = Number(getValues(`items.${index}.qty`)) || 1;
+      const rowAmount = currentQty * salePrice;
+
+      setValue(`items.${index}.productId`, prod.id, { shouldDirty: true });
+      setValue(`items.${index}.productName`, prod.name, { shouldDirty: true });
+      setValue(`items.${index}.code`, prod.productCode || "", { shouldDirty: true });
+      setValue(`items.${index}.rate`, salePrice, { shouldDirty: true });
+      setValue(`items.${index}.unit`, prod.unit || "Meter", { shouldDirty: true });
+      setValue(`items.${index}.productImage`, prod.images?.[0] || "", { shouldDirty: true });
+      if (!getValues(`items.${index}.description`)) {
+        setValue(`items.${index}.description`, prod.description || "", { shouldDirty: true });
+      }
+      setValue(`items.${index}.qty`, currentQty, { shouldDirty: true });
+      setValue(`items.${index}.amount`, rowAmount, { shouldDirty: true });
+    }
+  };
+
+  const handleProductClear = (index: number) => {
+    setValue(`items.${index}.productId`, "", { shouldDirty: true });
+    setValue(`items.${index}.productName`, "", { shouldDirty: true });
+    setValue(`items.${index}.code`, "", { shouldDirty: true });
+    setValue(`items.${index}.rate`, 0, { shouldDirty: true });
+    setValue(`items.${index}.unit`, "", { shouldDirty: true });
+    setValue(`items.${index}.productImage`, "", { shouldDirty: true });
+    setValue(`items.${index}.amount`, 0, { shouldDirty: true });
+  };
+
+  const handleQtyChange = (index: number, qtyVal: number) => {
+    const validQty = Math.max(0, qtyVal);
+    setValue(`items.${index}.qty`, validQty, { shouldDirty: true });
+    const currentRate = Number(getValues(`items.${index}.rate`)) || 0;
+    setValue(`items.${index}.amount`, validQty * currentRate, { shouldDirty: true });
+  };
+
+  const handleRateChange = (index: number, rateVal: number) => {
+    const validRate = Math.max(0, rateVal);
+    setValue(`items.${index}.rate`, validRate, { shouldDirty: true });
+    const currentQty = Number(getValues(`items.${index}.qty`)) || 0;
+    setValue(`items.${index}.amount`, currentQty * validRate, { shouldDirty: true });
+  };
+
+  const handleAmountChange = (index: number, amountVal: number) => {
+    const validAmount = Math.max(0, amountVal);
+    setValue(`items.${index}.amount`, validAmount, { shouldDirty: true });
+    const currentQty = Number(getValues(`items.${index}.qty`)) || 1;
+    if (currentQty > 0) {
+      const calculatedRate = Math.round((validAmount / currentQty) * 100) / 100;
+      setValue(`items.${index}.rate`, calculatedRate, { shouldDirty: true });
     }
   };
 
@@ -368,15 +413,15 @@ export default function InvoiceCreatePage() {
           {/* Desktop Table */}
           <div className="hidden sm:block">
             <div className="rounded-xl border border-slate-200 overflow-visible">
-              <table className="w-full text-left text-sm min-w-[700px]">
+              <table className="w-full text-left text-sm min-w-[760px]">
                 <thead>
                   <tr className="bg-primary text-white">
                     <th className="px-3 py-3 font-bold w-10 text-center">#</th>
                     <th className="px-3 py-3 font-bold">Product</th>
-                    <th className="px-3 py-3 font-bold w-24">Code</th>
-                    <th className="px-3 py-3 font-bold w-24 text-center">Qty</th>
-                    <th className="px-3 py-3 font-bold w-28 text-right">Rate</th>
-                    <th className="px-3 py-3 font-bold w-28 text-right">Amount</th>
+                    <th className="px-3 py-3 font-bold w-28">Code / SKU</th>
+                    <th className="px-3 py-3 font-bold w-36 text-center">Qty</th>
+                    <th className="px-3 py-3 font-bold w-32 text-right">Rate</th>
+                    <th className="px-3 py-3 font-bold w-36 text-right">Amount</th>
                     <th className="px-3 py-3 font-bold w-14 text-center"></th>
                   </tr>
                 </thead>
@@ -384,48 +429,147 @@ export default function InvoiceCreatePage() {
                   {fields.map((field, index) => {
                     const rowAmount = (Number(watchedItems?.[index]?.qty) || 0) * (Number(watchedItems?.[index]?.rate) || 0);
                     return (
-                      <tr key={field.id} className="hover:bg-slate-50/50 transition group relative">
+                      <tr key={field.id} className="hover:bg-slate-50/50 transition group focus-within:z-30 relative">
                         <td className="px-3 py-3 text-center font-medium text-slate-400 text-xs">{index + 1}</td>
-                        <td className="px-3 py-3 relative overflow-visible">
-                          <div className="flex items-center gap-2">
-                            <div className="w-10 h-10 rounded border border-slate-200 overflow-hidden bg-white shrink-0 flex items-center justify-center text-[10px] text-slate-300">
-                              {watch(`items.${index}.productImage`) ? <img src={watch(`items.${index}.productImage`)} className="w-full h-full object-cover" alt="" /> : "IMG"}
+                        <td className="px-3 py-3 relative focus-within:z-40 overflow-visible">
+                          <div className="flex items-start gap-2.5">
+                            <div className="w-10 h-10 rounded-lg border border-slate-200 overflow-hidden bg-white shrink-0 flex items-center justify-center text-[10px] text-slate-400 mt-0.5 shadow-2xs">
+                              {watch(`items.${index}.productImage`) ? (
+                                <img src={watch(`items.${index}.productImage`)} className="w-full h-full object-cover" alt="" />
+                              ) : (
+                                "IMG"
+                              )}
                             </div>
                             <div className="flex-1 min-w-0">
                               <ProductDropdown
                                 products={products}
                                 value={watch(`items.${index}.productName`)}
-                                onChange={(name, id) => { setValue(`items.${index}.productName`, name); if (id) setValue(`items.${index}.productId`, id); }}
+                                onChange={(name, id) => {
+                                  setValue(`items.${index}.productName`, name, { shouldDirty: true });
+                                  if (id) {
+                                    setValue(`items.${index}.productId`, id, { shouldDirty: true });
+                                  } else if (!name) {
+                                    handleProductClear(index);
+                                  }
+                                }}
                                 onSelect={(p) => handleProductSelect(index, p.id!)}
                               />
-                              <input {...form.register(`items.${index}.description`)} className="w-full text-xs text-slate-500 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none py-0.5 placeholder:text-slate-300 mt-0.5" placeholder="Description" />
+                              <input
+                                {...form.register(`items.${index}.description`)}
+                                className="w-full text-xs text-slate-600 bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 rounded-md px-2 py-1 focus:bg-white focus:border-slate-300 focus:outline-none placeholder:text-slate-400 placeholder:italic transition mt-1.5"
+                                placeholder="+ Add item note / description (optional)"
+                              />
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-3">
-                          <input {...form.register(`items.${index}.code`)} className="w-full px-1.5 py-1 bg-transparent border border-transparent hover:border-slate-300 focus:border-slate-300 rounded focus:outline-none text-sm text-slate-600" placeholder="SKU" />
+                        <td className="px-3 py-3 align-top pt-3.5">
+                          <input
+                            {...form.register(`items.${index}.code`)}
+                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 font-mono focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition shadow-2xs"
+                            placeholder="SKU"
+                          />
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3 align-top pt-3.5">
                           <div className="flex items-center justify-center gap-1">
-                            <button type="button" onClick={() => { const c = Number(watch(`items.${index}.qty`)) || 0; if (c > 1) setValue(`items.${index}.qty`, c - 1); }} className="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded text-slate-600 font-bold text-xs">-</button>
-                            <input type="number" step="any" {...form.register(`items.${index}.qty`, { valueAsNumber: true })} className="w-10 text-center bg-transparent border-b border-slate-300 focus:outline-none focus:border-primary font-medium text-slate-700 text-sm" />
-                            <button type="button" onClick={() => { const c = Number(watch(`items.${index}.qty`)) || 0; setValue(`items.${index}.qty`, c + 1); }} className="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded text-slate-600 font-bold text-xs">+</button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const current = Number(getValues(`items.${index}.qty`)) || 1;
+                                if (current > 1) {
+                                  handleQtyChange(index, current - 1);
+                                }
+                              }}
+                              className="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg text-slate-700 font-bold text-sm transition select-none shadow-2xs"
+                              title="Decrease quantity"
+                            >
+                              -
+                            </button>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              {...form.register(`items.${index}.qty`)}
+                              onChange={(e) => {
+                                const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                handleQtyChange(index, val);
+                              }}
+                              onFocus={(e) => e.target.select()}
+                              className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1 font-bold text-slate-800 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition shadow-2xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const current = Number(getValues(`items.${index}.qty`)) || 0;
+                                handleQtyChange(index, current + 1);
+                              }}
+                              className="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg text-slate-700 font-bold text-sm transition select-none shadow-2xs"
+                              title="Increase quantity"
+                            >
+                              +
+                            </button>
                           </div>
-                          <div className="text-center mt-0.5"><span className="text-[9px] text-slate-400">{watch(`items.${index}.unit`) || "Unit"}</span></div>
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 focus-within:border-primary">
-                            <span className="text-slate-400 text-xs">Rs.</span>
-                            <input type="number" step="0.01" {...form.register(`items.${index}.rate`, { valueAsNumber: true })} className="w-full py-1 text-right bg-transparent focus:outline-none font-medium text-slate-700 text-sm" />
+                          <div className="text-center mt-1">
+                            <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              {watch(`items.${index}.unit`) || "Unit"}
+                            </span>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-right font-bold text-primary text-sm">
-                          Rs. {rowAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        <td className="px-3 py-3 align-top pt-3.5">
+                          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20 transition shadow-2xs">
+                            <span className="text-slate-400 text-xs font-semibold select-none">Rs.</span>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              {...form.register(`items.${index}.rate`)}
+                              onChange={(e) => {
+                                const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                handleRateChange(index, val);
+                              }}
+                              onFocus={(e) => e.target.select()}
+                              className="w-full text-right bg-transparent focus:outline-none font-semibold text-slate-900 text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                          </div>
                         </td>
-                        <td className="px-3 py-3 text-center">
+                        <td className="px-3 py-3 align-top pt-3.5">
+                          <div
+                            className="flex items-center gap-1 bg-primary/5 border border-primary/25 rounded-lg px-2 py-1 focus-within:border-primary focus-within:bg-white focus-within:ring-1 focus-within:ring-primary/20 transition shadow-2xs"
+                            title="Line total amount (Edit directly to adjust unit rate)"
+                          >
+                            <span className="text-primary/70 text-xs font-semibold select-none">Rs.</span>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              value={rowAmount ? Number(rowAmount.toFixed(2)) : ""}
+                              onChange={(e) => {
+                                const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                handleAmountChange(index, val);
+                              }}
+                              onFocus={(e) => e.target.select()}
+                              placeholder="0.00"
+                              className="w-full text-right bg-transparent focus:outline-none font-black text-primary text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-primary/40"
+                            />
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 text-center align-top pt-4">
                           <div className="flex items-center justify-center gap-0.5">
-                            <button type="button" onClick={() => insert(index + 1, { ...getValues(`items.${index}`), id: Date.now().toString() })} className="text-primary hover:bg-primary/10 p-1 rounded transition"><Copy className="w-3.5 h-3.5" /></button>
-                            <button type="button" onClick={() => fields.length > 1 && remove(index)} className="text-red-400 hover:bg-red-50 p-1 rounded transition"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button
+                              type="button"
+                              onClick={() => insert(index + 1, { ...getValues(`items.${index}`), id: Date.now().toString() })}
+                              className="text-primary hover:bg-primary/10 p-1.5 rounded-lg transition"
+                              title="Duplicate row"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => fields.length > 1 && remove(index)}
+                              className="text-red-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition"
+                              title="Delete row"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -447,22 +591,62 @@ export default function InvoiceCreatePage() {
                     <button type="button" onClick={() => fields.length > 1 && remove(index)} className="text-red-400 hover:bg-red-50 p-1.5 rounded transition"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   <div className="relative overflow-visible">
-                    <ProductDropdown products={products} value={watch(`items.${index}.productName`)} onChange={(name, id) => { setValue(`items.${index}.productName`, name); if (id) setValue(`items.${index}.productId`, id); }} onSelect={(p) => handleProductSelect(index, p.id!)} />
+                    <ProductDropdown
+                      products={products}
+                      value={watch(`items.${index}.productName`)}
+                      onChange={(name, id) => {
+                        setValue(`items.${index}.productName`, name, { shouldDirty: true });
+                        if (id) {
+                          setValue(`items.${index}.productId`, id, { shouldDirty: true });
+                        } else if (!name) {
+                          handleProductClear(index);
+                        }
+                      }}
+                      onSelect={(p) => handleProductSelect(index, p.id!)}
+                    />
+                    <input
+                      {...form.register(`items.${index}.description`)}
+                      className="w-full text-xs text-slate-600 bg-white border border-slate-200 rounded-md px-2 py-1 focus:border-slate-300 focus:outline-none placeholder:text-slate-400 placeholder:italic transition mt-1.5"
+                      placeholder="+ Add item note / description (optional)"
+                    />
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 mb-1 block">QTY</label>
-                      <input type="number" {...form.register(`items.${index}.qty`, { valueAsNumber: true })} className="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm text-center font-medium focus:outline-none focus:border-primary" />
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        {...form.register(`items.${index}.qty`)}
+                        onChange={(e) => handleQtyChange(index, e.target.value === "" ? 0 : Number(e.target.value))}
+                        onFocus={(e) => e.target.select()}
+                        className="w-full px-2 py-1.5 border border-slate-300 bg-white rounded-lg text-sm text-center font-bold focus:outline-none focus:border-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 mb-1 block">RATE</label>
-                      <input type="number" step="0.01" {...form.register(`items.${index}.rate`, { valueAsNumber: true })} className="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm text-right font-medium focus:outline-none focus:border-primary" />
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        {...form.register(`items.${index}.rate`)}
+                        onChange={(e) => handleRateChange(index, e.target.value === "" ? 0 : Number(e.target.value))}
+                        onFocus={(e) => e.target.select()}
+                        className="w-full px-2 py-1.5 border border-slate-300 bg-white rounded-lg text-sm text-right font-semibold focus:outline-none focus:border-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 mb-1 block">AMOUNT</label>
-                      <div className="px-2 py-1.5 bg-primary/5 border border-primary/20 rounded-lg text-sm text-right font-bold text-primary">
-                        Rs. {rowAmount.toLocaleString()}
-                      </div>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={rowAmount ? Number(rowAmount.toFixed(2)) : ""}
+                        onChange={(e) => handleAmountChange(index, e.target.value === "" ? 0 : Number(e.target.value))}
+                        onFocus={(e) => e.target.select()}
+                        placeholder="0.00"
+                        className="w-full px-2 py-1.5 bg-primary/5 border border-primary/20 rounded-lg text-sm text-right font-bold text-primary focus:bg-white focus:outline-none focus:border-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
                     </div>
                   </div>
                 </div>
@@ -527,7 +711,14 @@ export default function InvoiceCreatePage() {
                       <option value="percentage">%</option>
                       <option value="amount">Rs</option>
                     </select>
-                    <input type="number" step="0.01" {...form.register("discountValue", { valueAsNumber: true })} className="w-full px-2 py-1.5 focus:outline-none text-right text-sm" />
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      {...form.register("discountValue")}
+                      onFocus={(e) => e.target.select()}
+                      className="w-full px-2 py-1.5 focus:outline-none text-right text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                   </div>
                   <span className="text-danger font-medium text-xs whitespace-nowrap">- Rs. {displayDiscountAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                 </div>
@@ -535,7 +726,14 @@ export default function InvoiceCreatePage() {
                   <span className="shrink-0">Advance</span>
                   <div className="flex flex-1 w-full border border-slate-200 rounded-lg overflow-hidden bg-white focus-within:border-primary px-2">
                     <span className="text-slate-400 py-1.5 text-xs self-center">Rs.</span>
-                    <input type="number" step="0.01" {...form.register("advance", { valueAsNumber: true })} className="w-full py-1.5 focus:outline-none text-right text-sm" />
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      {...form.register("advance")}
+                      onFocus={(e) => e.target.select()}
+                      className="w-full py-1.5 focus:outline-none text-right text-sm font-semibold text-slate-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                   </div>
                   <span className="w-20"></span>
                 </div>

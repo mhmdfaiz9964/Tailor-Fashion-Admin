@@ -17,8 +17,10 @@ interface Props {
 export default function ProductDropdown({ products, value, onChange, onSelect, placeholder }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(value || "");
+  const [activeIndex, setActiveIndex] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // New Product State
   const [newProd, setNewProd] = useState({
@@ -62,6 +64,41 @@ export default function ProductDropdown({ products, value, onChange, onSelect, p
       (p.costCode || "").toLowerCase().includes(q)
     );
   });
+
+  const handleSelectProduct = (p: Product) => {
+    setSearch(p.name);
+    onChange(p.name, p.id);
+    onSelect(p);
+    setOpen(false);
+  };
+
+  const handleClear = () => {
+    setSearch("");
+    onChange("", "");
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+      } else {
+        setActiveIndex((prev) => (prev < filtered.length - 1 ? prev + 1 : prev));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (open) {
+        setActiveIndex((prev) => (prev > 0 ? prev - 1 : 0));
+      }
+    } else if (e.key === "Enter") {
+      if (open && filtered.length > 0 && filtered[activeIndex]) {
+        e.preventDefault();
+        handleSelectProduct(filtered[activeIndex]);
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -128,79 +165,112 @@ export default function ProductDropdown({ products, value, onChange, onSelect, p
   return (
     <div className="relative w-full" ref={dropdownRef}>
       <div className="flex items-center gap-1.5">
-        <div className="relative flex-1">
+        <div className="relative flex-1 flex items-center bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20 transition shadow-xs">
+          <Search className="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               onChange(e.target.value);
+              setActiveIndex(0);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
-            className="w-full font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none py-1 pr-6 placeholder:font-normal placeholder:text-slate-400 text-sm"
-            placeholder={placeholder || "Search product..."}
+            onFocus={() => {
+              setOpen(true);
+              setActiveIndex(0);
+            }}
+            onKeyDown={handleKeyDown}
+            className="w-full font-semibold text-slate-900 bg-transparent focus:outline-none placeholder:font-normal placeholder:text-slate-400 text-sm"
+            placeholder={placeholder || "Search product name or code..."}
           />
-          <Search className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+          {search && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="p-0.5 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-100 transition shrink-0 ml-1"
+              title="Clear product"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
-        {/* Plus icon to create new product — Issue #3 */}
+        {/* Plus icon to create new product */}
         <button
           type="button"
           onClick={() => {
             setModalOpen(true);
             setOpen(false);
           }}
-          className="w-7 h-7 flex items-center justify-center rounded-lg border border-primary/30 text-primary hover:bg-primary/10 transition shrink-0"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-primary/30 text-primary hover:bg-primary hover:text-white transition shrink-0 bg-white"
           title="Create new product"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Dropdown list — uses z-[9999] and fixed-like positioning to escape table overflow */}
+      {/* Dropdown list — high z-index and clean shadow */}
       {open && (
-        <div className="absolute top-full left-0 w-full min-w-[280px] mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-[9999] flex flex-col max-h-72" style={{ position: "absolute" }}>
-          <div className="overflow-y-auto p-1 flex-1">
+        <div
+          className="absolute top-full left-0 w-full min-w-[320px] md:min-w-[380px] mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl z-[100] flex flex-col max-h-80 overflow-hidden animate-in fade-in-50 duration-150"
+        >
+          <div className="overflow-y-auto p-1.5 flex-1 divide-y divide-slate-100" ref={listRef}>
             {filtered.length === 0 ? (
-              <div className="p-3 text-center text-sm text-slate-500">No products found.</div>
+              <div className="p-4 text-center text-sm text-slate-500">
+                <p>No products found matching &ldquo;{search}&rdquo;</p>
+                <p className="text-xs text-slate-400 mt-1">You can type a custom name or create a new product below.</p>
+              </div>
             ) : (
-              filtered.slice(0, 20).map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => {
-                    setSearch(p.name);
-                    onChange(p.name, p.id);
-                    onSelect(p);
-                    setOpen(false);
-                  }}
-                  className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg cursor-pointer transition"
-                >
-                  {p.images?.[0] ? (
-                    <img src={p.images[0]} className="w-9 h-9 rounded border object-cover shrink-0" alt="img" />
-                  ) : (
-                    <div className="w-9 h-9 rounded border bg-slate-50 flex items-center justify-center text-[10px] text-slate-400 shrink-0">Img</div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-slate-900 truncate text-sm">{p.name}</p>
-                    <p className="text-xs text-slate-500 truncate">
-                      {p.productCode} • Stock: {p.stockQty || p.currentStock || 0} {p.unit}
-                    </p>
+              filtered.slice(0, 30).map((p, i) => {
+                const stock = Number(p.stockQty ?? p.currentStock ?? 0);
+                const isSelected = activeIndex === i;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => handleSelectProduct(p)}
+                    onMouseEnter={() => setActiveIndex(i)}
+                    className={`flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition ${
+                      isSelected ? "bg-primary/10 border-primary/20" : "hover:bg-slate-50"
+                    }`}
+                  >
+                    {p.images?.[0] ? (
+                      <img src={p.images[0]} className="w-10 h-10 rounded-lg border border-slate-200 object-cover shrink-0" alt="" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">
+                        IMG
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-slate-900 truncate text-sm">{p.name}</p>
+                      <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                        {p.productCode && <span className="font-mono text-[11px] text-slate-600 bg-slate-100 px-1 rounded">{p.productCode}</span>}
+                        {stock > 0 ? (
+                          <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                            Stock: {stock} {p.unit || ""}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                            Stock: 0 {p.unit || ""}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-black text-primary text-sm">Rs. {(p.salePrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-bold text-primary text-sm">Rs. {(p.salePrice || 0).toLocaleString()}</p>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
-          <div className="p-2 border-t border-slate-100 bg-slate-50 rounded-b-xl">
+          <div className="p-2 border-t border-slate-100 bg-slate-50/80 rounded-b-xl">
             <button
               type="button"
               onClick={() => {
                 setModalOpen(true);
                 setOpen(false);
               }}
-              className="w-full py-2 bg-white border border-primary text-primary rounded-lg text-sm font-bold hover:bg-primary/5 transition flex items-center justify-center gap-2"
+              className="w-full py-2 bg-white border border-primary/40 text-primary rounded-lg text-sm font-bold hover:bg-primary hover:text-white transition flex items-center justify-center gap-2 shadow-2xs"
             >
               <Plus className="w-4 h-4" /> Create New Product
             </button>
