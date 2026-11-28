@@ -24,6 +24,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
   const pathname = usePathname();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
     Products: true,
+    Cheques: true,
   });
 
   // Close mobile sidebar on route change
@@ -43,7 +44,14 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
     { name: "Sales", href: "/sales", icon: ShoppingCart },
     { name: "Purchases", href: "/purchases", icon: Briefcase },
     { name: "Payments", href: "/payments", icon: CreditCard },
-    { name: "All Cheques", href: "/cheques", icon: FileText },
+    {
+      name: "Cheques",
+      icon: FileText,
+      subMenus: [
+        { name: "Cheque Management", href: "/cheques" },
+        { name: "Create Cheque", href: "/cheques/create" },
+      ],
+    },
     { name: "Returns", href: "/returns", icon: RefreshCw },
     { name: "Expenses", href: "/expenses", icon: BarChart2 },
     {

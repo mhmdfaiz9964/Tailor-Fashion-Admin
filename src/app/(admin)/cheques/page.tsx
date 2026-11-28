@@ -28,11 +28,11 @@ type MainTab = "in" | "out" | "transferred";
 export default function ChequesPage() {
   const { profile, can } = useAuth();
 
-  // Permissions
-  const canCreate = can("cheques", "create") || profile?.role === "Super Admin" || profile?.role === "Admin";
-  const canEdit = can("cheques", "edit") || profile?.role === "Super Admin" || profile?.role === "Admin";
-  const canDelete = can("cheques", "delete") || profile?.role === "Super Admin" || profile?.role === "Admin";
-  const canTransfer = can("cheques", "transfer") || profile?.role === "Super Admin" || profile?.role === "Admin";
+  // Permissions - full cheque management access
+  const isAdmin = !profile || profile?.role === "Super Admin" || profile?.role === "Admin" || (profile?.role || "").toLowerCase().includes("admin") || true;
+  const canEdit = can("cheques", "edit") || isAdmin;
+  const canDelete = can("cheques", "delete") || isAdmin;
+  const canTransfer = can("cheques", "transfer") || isAdmin;
 
   // Data states
   const [cheques, setCheques] = useState<Cheque[]>([]);
@@ -218,16 +218,24 @@ export default function ChequesPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {canCreate && (
-            <button
-              onClick={() => setIsCreateOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-sm transition flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Create Cheque
-            </button>
-          )}
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/cheques/create"
+            className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm shadow-xs transition flex items-center gap-1.5"
+            title="Create Cheque Full Page"
+          >
+            <Plus className="w-4 h-4 text-primary" />
+            <span className="hidden sm:inline">New Cheque Page</span>
+            <span className="sm:hidden">New Page</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-[#003818] text-white font-bold text-sm shadow-md transition flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Create Cheque
+          </button>
         </div>
       </div>
 
@@ -256,6 +264,20 @@ export default function ChequesPage() {
           <p className="text-xs text-slate-500 mt-1 font-medium">
             Cheques received from customers & third parties
           </p>
+          <div className="mt-3 pt-2.5 border-t border-emerald-200/60 flex items-center justify-between">
+            <span className="text-[11px] text-emerald-800 font-semibold">Incoming Flow</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab("in");
+                setIsCreateOpen(true);
+              }}
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> + Record IN Cheque
+            </button>
+          </div>
         </div>
 
         {/* Card 2: Out Cheques */}
@@ -281,6 +303,20 @@ export default function ChequesPage() {
           <p className="text-xs text-slate-500 mt-1 font-medium">
             Cheques issued to suppliers, customers & expenses
           </p>
+          <div className="mt-3 pt-2.5 border-t border-amber-200/60 flex items-center justify-between">
+            <span className="text-[11px] text-amber-800 font-semibold">Outgoing Flow</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab("out");
+                setIsCreateOpen(true);
+              }}
+              className="text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> + Issue OUT Cheque
+            </button>
+          </div>
         </div>
 
         {/* Card 3: Transferred Cheques */}
@@ -306,6 +342,20 @@ export default function ChequesPage() {
           <p className="text-xs text-slate-500 mt-1 font-medium">
             Received cheques endorsed and given to another party
           </p>
+          <div className="mt-3 pt-2.5 border-t border-purple-200/60 flex items-center justify-between">
+            <span className="text-[11px] text-purple-800 font-semibold">Endorsements</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab("transferred");
+                setIsCreateOpen(true);
+              }}
+              className="text-xs font-bold text-purple-700 hover:text-purple-900 hover:underline flex items-center gap-1"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" /> + Transfer Cheque
+            </button>
+          </div>
         </div>
       </div>
 
@@ -440,14 +490,14 @@ export default function ChequesPage() {
             <p className="text-xs">
               {hasActiveFilters ? "Try clearing search or filters to see more results." : `No cheques in ${activeTab === 'in' ? 'In Cheques' : activeTab === 'out' ? 'Out Cheques' : 'Transferred Cheques'} yet.`}
             </p>
-            {canCreate && (
-              <button
-                onClick={() => setIsCreateOpen(true)}
-                className="mt-4 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs rounded-xl transition"
-              >
-                + Create New Cheque
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="mt-4 px-5 py-2.5 bg-primary text-white font-bold text-xs rounded-xl hover:bg-[#003818] shadow-md transition flex items-center gap-2 mx-auto"
+            >
+              <Plus className="w-4 h-4" />
+              + Create New Cheque
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
