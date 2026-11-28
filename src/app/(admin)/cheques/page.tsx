@@ -716,7 +716,8 @@ export default function ChequesPage() {
           customers={customers}
           suppliers={suppliers}
           banks={banks}
-          initialType={activeTab === "out" ? "out" : "in"}
+          availableInCheques={cheques.filter((c) => (c.type === "in" || (c.type as string) === "received") && c.status === "pending" && !c.isTransferred)}
+          initialType={activeTab === "out" ? "out" : activeTab === "transferred" ? "transfer" : "in"}
           onClose={() => setIsCreateOpen(false)}
           onSuccess={() => {
             setIsCreateOpen(false);

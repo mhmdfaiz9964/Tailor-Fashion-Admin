@@ -10,6 +10,7 @@ import { createCheque } from "@/lib/services/cheques";
 import { ArrowLeft, ArrowDownLeft, ArrowUpRight, User, Building2, Globe, Calendar, Plus } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import RealChequePreview from "@/components/cheques/RealChequePreview";
 
 function CreateChequeForm() {
   const router = useRouter();
@@ -170,7 +171,30 @@ function CreateChequeForm() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+        {/* Live Physical Cheque Preview */}
+        <div className="bg-slate-100/70 p-4 rounded-2xl border border-slate-200/90 space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Live Physical Cheque Preview
+            </span>
+            <span className="text-[11px] font-mono text-slate-400">Sri Lankan Standard Security Leaflet</span>
+          </div>
+          <RealChequePreview
+            chequeNo={chequeNo}
+            bankName={type === "out" ? (banks.find(b => b.id === selectedBankAccountId)?.bankName || "Company Bank") : "Commercial Bank of Ceylon"}
+            branch={type === "out" ? (banks.find(b => b.id === selectedBankAccountId)?.branch || "Main Branch") : "Pettah Branch"}
+            chequeDate={chequeDate}
+            payeeName={type === "out" ? (partyType === "supplier" ? (suppliers.find(s => s.id === selectedSupplierId)?.name || "Supplier Payee") : thirdPartyName || "Payee") : "TAILOR FASHION"}
+            drawerName={type === "in" ? (partyType === "customer" ? (customers.find(c => c.id === selectedCustomerId)?.name || "Customer Drawer") : thirdPartyName || "Drawer") : "TAILOR FASHION (Authorized)"}
+            amount={parseFloat(amount) || 0}
+            type={type}
+            status="pending"
+            isAccountPayee={true}
+          />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Cheque Type */}
           <div>

@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { Product, Customer } from "@/types";
 import { listenProducts } from "@/lib/services/products";
-import { listenCustomers } from "@/lib/services/customers";
+import { listenCustomers, createCustomer } from "@/lib/services/customers";
 import { createInvoice } from "@/lib/services/invoices";
 import { createCheque } from "@/lib/services/cheques";
 
@@ -64,6 +64,13 @@ export default function POSPage() {
   const [chequeBank, setChequeBank] = useState("");
   const [chequeBranch, setChequeBranch] = useState("");
   const [chequeDate, setChequeDate] = useState(new Date().toISOString().split("T")[0]);
+
+  // Quick Customer Registration (for instant counter credit)
+  const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
+  const [quickCustomerName, setQuickCustomerName] = useState("");
+  const [quickCustomerPhone, setQuickCustomerPhone] = useState("");
+  const [quickCustomerAddress, setQuickCustomerAddress] = useState("");
+  const [savingCustomer, setSavingCustomer] = useState(false);
 
   // Post-Sale Print Modal State
   const [completedSale, setCompletedSale] = useState<{
@@ -237,6 +244,34 @@ export default function POSPage() {
     }
   };
 
+  // Quick Register Customer from POS
+  const handleQuickCreateCustomer = async () => {
+    if (!quickCustomerName.trim()) {
+      alert("Please enter customer name.");
+      return;
+    }
+    setSavingCustomer(true);
+    try {
+      const created = await createCustomer({
+        name: quickCustomerName.trim(),
+        phone: quickCustomerPhone.trim(),
+        address: quickCustomerAddress.trim(),
+        email: "",
+        status: "active",
+      });
+      setSelectedCustomerId(created.id || "");
+      setIsQuickCustomerOpen(false);
+      setQuickCustomerName("");
+      setQuickCustomerPhone("");
+      setQuickCustomerAddress("");
+    } catch (err) {
+      console.error(err);
+      alert("Failed to register customer.");
+    } finally {
+      setSavingCustomer(false);
+    }
+  };
+
   // Open Checkout
   const handleOpenCheckout = () => {
     if (cart.length === 0) {
@@ -305,7 +340,7 @@ export default function POSPage() {
         paidAmount,
         dueAmount,
         paymentMethod: paymentMethod === "credit" ? "credit" : paymentMethod === "cheque" ? "cheque" : "cash",
-        bankId: selectedBankId,
+        bankId: "",
         chequeNumber: paymentMethod === "cheque" ? chequeNo : "",
         notes: notes.trim() || `POS Quick Counter Sale (${paymentMethod.toUpperCase()})`,
         status: invoiceStatus,
@@ -325,7 +360,7 @@ export default function POSPage() {
           currency: "LKR",
           bankName: chequeBank.trim() || "Customer Bank",
           branch: chequeBranch.trim(),
-          accountNumber: chequeAccount.trim(),
+          accountNumber: "",
           chequeDate: chequeDate || new Date().toISOString().split("T")[0],
           status: "pending",
           reference: `POS-${invoiceNo}`,
@@ -982,15 +1017,91 @@ export default function POSPage() {
 
               {/* CREDIT INPUTS */}
               {paymentMethod === "credit" && (
-                <div className="space-y-3 bg-amber-50/50 p-4 rounded-xl border border-amber-200 text-xs">
-                  <p className="font-bold text-amber-900">Credit Sale Information</p>
-                  <p className="text-slate-600">
-                    This order of <strong>Rs. {grandTotal.toLocaleString()}</strong> will be added to the customer&apos;s pending balance ledger.
-                  </p>
-                  {!selectedCustomerId && (
-                    <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 font-bold">
-                      Warning: Please select a registered customer from the cart menu to assign credit.
+                <div className="space-y-3 bg-amber-50/70 p-4 rounded-xl border border-amber-200 text-xs">
+                  <div className="flex items-center justify-between">
+                    <p className="font-bold text-amber-900 uppercase">Credit Customer Assignment *</p>
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickCustomerOpen(!isQuickCustomerOpen)}
+                      className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                    >
+                      {isQuickCustomerOpen ? "Choose Existing" : "+ New Customer"}
+                    </button>
+                  </div>
+
+                  {isQuickCustomerOpen ? (
+                    <div className="p-3 bg-white rounded-xl border border-amber-300 space-y-2.5 shadow-sm">
+                      <p className="font-bold text-slate-800 text-[11px]">Instant Customer Registration</p>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Name *</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. John Doe"
+                          value={quickCustomerName}
+                          onChange={(e) => setQuickCustomerName(e.target.value)}
+                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Phone</label>
+                          <input
+                            type="text"
+                            placeholder="077xxxxxxx"
+                            value={quickCustomerPhone}
+                            onChange={(e) => setQuickCustomerPhone(e.target.value)}
+                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">City / Address</label>
+                          <input
+                            type="text"
+                            placeholder="Colombo"
+                            value={quickCustomerAddress}
+                            onChange={(e) => setQuickCustomerAddress(e.target.value)}
+                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleQuickCreateCustomer}
+                        disabled={savingCustomer}
+                        className="w-full py-1.5 bg-primary text-white font-bold rounded-lg hover:bg-[#003818] transition text-xs shadow-sm disabled:opacity-50"
+                      >
+                        {savingCustomer ? "Registering..." : "Register & Assign Credit"}
+                      </button>
                     </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Select Customer Account *
+                      </label>
+                      <select
+                        value={selectedCustomerId}
+                        onChange={(e) => setSelectedCustomerId(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option value="">-- Choose Customer --</option>
+                        {customers.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} {c.phone ? `(${c.phone})` : ""} - Current Due: Rs. {(c.pendingBalance || 0).toLocaleString()}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {selectedCustomerId ? (
+                    <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 flex items-center justify-between">
+                      <span className="font-semibold">Selected: {customers.find(c => c.id === selectedCustomerId)?.name}</span>
+                      <span className="font-bold">Total: Rs. {grandTotal.toLocaleString()}</span>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-amber-800">
+                      This order of <strong>Rs. {grandTotal.toLocaleString()}</strong> will be added to the customer&apos;s pending balance ledger.
+                    </p>
                   )}
                 </div>
               )}

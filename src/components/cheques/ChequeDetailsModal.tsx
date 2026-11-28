@@ -3,6 +3,7 @@
 import { Cheque } from "@/types";
 import ChequeStatusBadge from "./ChequeStatusBadge";
 import ChequePartyBadge from "./ChequePartyBadge";
+import RealChequePreview from "./RealChequePreview";
 import { 
   X, Building2, Calendar, ArrowRightLeft, 
   Clock, CheckCircle2, ArrowDownLeft, ArrowUpRight, 
@@ -74,26 +75,21 @@ export default function ChequeDetailsModal({
 
         {/* Content Body */}
         <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-          {/* Top Hero Banner - Amount */}
-          <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Cheque Amount</p>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-3xl font-black tracking-tight text-white">
-                  {cheque.currency || "Rs."} {cheque.amount.toLocaleString()}
-                </span>
-                <span className="text-xs text-slate-300 font-mono">
-                  {cheque.currency || "LKR"}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className={`px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${
-                isInCheque ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-              }`}>
-                {isInCheque ? "IN CHEQUE" : "OUT CHEQUE"}
-              </span>
-            </div>
+          {/* Realistic Cheque Preview */}
+          <div className="bg-slate-100/80 p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-inner">
+            <RealChequePreview
+              chequeNo={cheque.chequeNo}
+              bankName={cheque.bankName}
+              branch={cheque.branch}
+              accountNumber={cheque.accountNumber}
+              chequeDate={cheque.chequeDate || cheque.dueDate || cheque.issueDate}
+              payeeName={isInCheque ? "TAILOR FASHION" : cheque.partyName}
+              drawerName={isInCheque ? cheque.partyName : "TAILOR FASHION (Authorized)"}
+              amount={cheque.amount}
+              type={cheque.type as "in" | "out"}
+              status={cheque.status}
+              isAccountPayee={true}
+            />
           </div>
 
           {/* Transferred Banner if applicable */}

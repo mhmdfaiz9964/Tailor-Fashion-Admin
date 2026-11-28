@@ -121,62 +121,62 @@ export default function PaymentShowPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16">
       {/* Top Controls Header (Hidden in Print) */}
-      <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="print:hidden flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex items-center gap-3">
           <Link
             href="/payments"
-            className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 transition"
+            className="p-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition text-slate-600 hover:text-slate-900 shadow-2xs"
             title="Back to Payments"
           >
-            <ArrowLeft className="w-5 h-5 text-slate-600" />
+            <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                 Payment Voucher
               </h2>
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
                 isPaymentIn
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-rose-50 text-rose-700 border border-rose-200"
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                  : "bg-rose-100 text-rose-800 border border-rose-200"
               }`}>
-                {isPaymentIn ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
-                {isPaymentIn ? "Receipt Voucher (In)" : "Disbursement Voucher (Out)"}
+                {isPaymentIn ? <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-700" /> : <ArrowUpRight className="w-3.5 h-3.5 text-rose-700" />}
+                {isPaymentIn ? "Receipt (IN)" : "Disbursement (OUT)"}
               </span>
             </div>
             <p className="text-xs text-slate-500 font-mono mt-0.5">{voucherNo}</p>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center flex-wrap gap-2">
+        {/* Action Buttons: Responsive Grid on Mobile, Flex on Desktop */}
+        <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full md:w-auto">
           <button
             onClick={handleDownloadPdf}
-            className="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition flex items-center shadow-sm"
+            className="px-3.5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition flex items-center justify-center shadow-xs"
           >
             <Download className="w-4 h-4 mr-1.5" />
-            Download PDF
+            PDF
           </button>
           
           <button
             onClick={handlePrint}
-            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition flex items-center shadow-sm"
+            className="px-3.5 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition flex items-center justify-center shadow-xs"
           >
             <Printer className="w-4 h-4 mr-1.5" />
-            Print Voucher
+            Print
           </button>
 
           <button
             onClick={handleShareWhatsApp}
-            className="px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition flex items-center shadow-sm"
+            className="px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition flex items-center justify-center shadow-xs"
           >
             <Share2 className="w-4 h-4 mr-1.5" />
-            Share WhatsApp
+            WhatsApp
           </button>
 
           <Link
             href={`/payments/${payment.id}/edit`}
-            className="px-3.5 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold hover:bg-blue-100 transition flex items-center"
+            className="px-3.5 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold hover:bg-blue-100 transition flex items-center justify-center"
           >
             <Edit className="w-4 h-4 mr-1.5" />
             Edit
@@ -185,13 +185,16 @@ export default function PaymentShowPage() {
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="p-2 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition disabled:opacity-50"
+            className="col-span-2 sm:col-span-1 px-3 py-2.5 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition flex items-center justify-center disabled:opacity-50"
             title="Delete Payment"
           >
             {deleting ? (
-              <span className="w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full animate-spin inline-block"></span>
+              <span className="w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></span>
             ) : (
-              <Trash2 className="w-4 h-4" />
+              <>
+                <Trash2 className="w-4 h-4 sm:mr-0 mr-1.5" />
+                <span className="sm:hidden">Delete Voucher</span>
+              </>
             )}
           </button>
         </div>
