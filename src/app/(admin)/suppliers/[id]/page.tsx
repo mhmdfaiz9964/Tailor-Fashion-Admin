@@ -11,8 +11,9 @@ import { listenSupplierCheques } from "@/lib/services/cheques";
 import { listenTransactionsBySupplier } from "@/lib/services/ledgerService";
 import { listenCustomers } from "@/lib/services/customers";
 import { listenBanks } from "@/lib/services/banks";
-import { Mail, Phone, MapPin, Edit, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Eye, Plus, Trash2 } from "lucide-react";
+import { Mail, Phone, MapPin, Edit, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Eye, Plus, Trash2, Download, Share2 } from "lucide-react";
 import Link from "next/link";
+import { generateStatementPdf, StatementEntry } from "@/lib/utils/generateStatementPdf";
 import ChequeStatusBadge from "@/components/cheques/ChequeStatusBadge";
 import ChequeDetailsModal from "@/components/cheques/ChequeDetailsModal";
 import CreateChequeModal from "@/components/cheques/CreateChequeModal";
@@ -80,6 +81,77 @@ export default function SupplierDetailPage() {
     return <div className="p-12 text-center font-medium text-slate-500">Supplier not found.</div>;
   }
 
+  const handleDownloadStatement = () => {
+    if (!supplier) return;
+    const entries: StatementEntry[] = [];
+
+    // Add Purchases
+    purchases.forEach((pur) => {
+      entries.push({
+        date: pur.purchaseDate || (pur.createdAt ? new Date(pur.createdAt).toISOString().split("T")[0] : "-"),
+        type: "Purchase Bill",
+        reference: pur.purchaseNo ? `BILL-${pur.purchaseNo}` : `PUR-${pur.id?.slice(-6).toUpperCase()}`,
+        description: `Supplier Purchase Bill (${pur.items?.length || 0} items)`,
+        debit: 0,
+        credit: Number(pur.grandTotal) || 0,
+        runningBalance: 0,
+      });
+    });
+
+    // Add Payments Sent to Supplier
+    payments.forEach((pay) => {
+      const isPayOut = pay.paymentType === "out" || (!pay.paymentType && pay.partyType === "supplier");
+      entries.push({
+        date: pay.paymentDate ? pay.paymentDate.split("T")[0] : "-",
+        type: isPayOut ? "Payment Disbursed" : "Refund Received",
+        reference: pay.reference || `PAY-${pay.id?.slice(-6).toUpperCase()}`,
+        description: `${pay.category || "Supplier Payment"} via ${pay.paymentMethod}${pay.chequeNumber ? ` (CHQ #${pay.chequeNumber})` : ""}`,
+        debit: isPayOut ? Number(pay.amount) || 0 : 0,
+        credit: isPayOut ? 0 : Number(pay.amount) || 0,
+        runningBalance: 0,
+      });
+    });
+
+    // Sort chronologically
+    entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    // Calculate running balance
+    let running = 0;
+    entries.forEach((e) => {
+      running += (e.credit - e.debit); // For supplier: purchase increases payable, payment decreases payable
+      e.runningBalance = running;
+    });
+
+    generateStatementPdf(
+      {
+        id: supplier.id,
+        name: supplier.name || supplier.companyName,
+        companyName: supplier.companyName,
+        phone: supplier.phone,
+        email: supplier.email,
+        address: supplier.address,
+        partyType: "supplier",
+        totalBilled: supplier.totalBilled || 0,
+        totalPaid: supplier.totalPaid || 0,
+        pendingBalance: supplier.pendingBalance || 0,
+      },
+      entries,
+      "Complete Supplier Ledger"
+    );
+  };
+
+  const handleShareStatement = () => {
+    if (!supplier) return;
+    const message = `*TAILOR FASHION - Supplier Statement & Ledger*\n\n` +
+      `*Supplier:* ${supplier.companyName || supplier.name}\n` +
+      `*Total Purchased:* Rs. ${(supplier.totalBilled || 0).toLocaleString()}\n` +
+      `*Total Paid:* Rs. ${(supplier.totalPaid || 0).toLocaleString()}\n` +
+      `*Pending Payable Balance:* Rs. ${(supplier.pendingBalance || 0).toLocaleString()}\n\n` +
+      `_Accounts department ledger summary._`;
+
+    window.open(`https://api.whatsapp.com/send?phone=${supplier.phone?.replace(/[^0-9]/g, "") || ""}&text=${encodeURIComponent(message)}`, "_blank");
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row gap-6">
@@ -99,9 +171,27 @@ export default function SupplierDetailPage() {
                 </div>
               </div>
             </div>
-            <Link href={`/suppliers/${supplier.id}/edit`} className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition">
-              <Edit className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDownloadStatement}
+                className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition flex items-center shadow-sm"
+                title="Download Clean PDF Statement"
+              >
+                <Download className="w-3.5 h-3.5 mr-1" />
+                Statement PDF
+              </button>
+              <button
+                onClick={handleShareStatement}
+                className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition flex items-center shadow-sm"
+                title="Send Statement via WhatsApp"
+              >
+                <Share2 className="w-3.5 h-3.5 mr-1" />
+                WhatsApp
+              </button>
+              <Link href={`/suppliers/${supplier.id}/edit`} className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition" title="Edit Supplier">
+                <Edit className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </div>
 

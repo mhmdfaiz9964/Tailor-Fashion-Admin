@@ -54,6 +54,7 @@ export const createInvoice = async (data: Omit<Invoice, "id" | "createdAt" | "up
     chequeId: data.chequeId || "",
     notes: data.notes || "",
     status: data.status || (Number(data.dueAmount) <= 0 ? "paid" : Number(data.advance) > 0 ? "partial" : "pending"),
+    showCompanyHeader: data.showCompanyHeader ?? false,
     isDeleted: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),

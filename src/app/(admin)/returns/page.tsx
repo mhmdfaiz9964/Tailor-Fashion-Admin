@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Return } from "@/types";
 import { listenReturns, deleteReturn } from "@/lib/services/returns";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 import Link from "next/link";
 import toast from "react-hot-toast";
 
@@ -19,6 +20,7 @@ export default function ReturnsPage() {
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [methodFilter, setMethodFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [currentPage, setCurrentPage] = useState(1);
 
   // Modals
@@ -64,10 +66,11 @@ export default function ReturnsPage() {
         (r.customerName && r.customerName.toLowerCase().includes(q));
 
       const matchesMethod = methodFilter === "all" || r.refundMethod === methodFilter;
+      const matchesDate = isDateInFilter(r.returnDate || r.createdAt, dateFilter);
 
-      return matchesSearch && matchesMethod;
+      return matchesSearch && matchesMethod && matchesDate;
     });
-  }, [returns, searchQuery, methodFilter]);
+  }, [returns, searchQuery, methodFilter, dateFilter]);
 
   const totalPages = Math.ceil(filteredReturns.length / ITEMS_PER_PAGE);
   const paginatedReturns = filteredReturns.slice(
@@ -161,7 +164,9 @@ export default function ReturnsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+
             <select
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}

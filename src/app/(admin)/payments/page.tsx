@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import { 
   Plus, Search, ArrowDownLeft, ArrowUpRight, 
   Trash2, FileText, CheckCircle2, TrendingUp, TrendingDown,
-  Building2, User
+  Building2, User, Eye, Edit
 } from "lucide-react";
 import Link from "next/link";
 import { Payment } from "@/types";
 import { listenPayments, deletePayment } from "@/lib/services/payments";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -16,6 +17,7 @@ export default function PaymentsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "in" | "out">("all");
   const [methodFilter, setMethodFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export default function PaymentsPage() {
     if (activeTab === "in" && !pIn) return false;
     if (activeTab === "out" && pIn) return false;
     if (methodFilter !== "all" && p.paymentMethod !== methodFilter) return false;
+    if (!isDateInFilter(p.paymentDate || p.createdAt, dateFilter)) return false;
 
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -184,19 +187,23 @@ export default function PaymentsPage() {
               </button>
             </div>
 
-            {/* Method filter */}
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-slate-500">Method:</label>
-              <select
-                value={methodFilter}
-                onChange={(e) => setMethodFilter(e.target.value)}
-                className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="all">All Methods</option>
-                <option value="cash">Cash</option>
-                <option value="bank">Bank Transfer</option>
-                <option value="cheque">Cheque</option>
-              </select>
+            {/* Date and Method filters */}
+            <div className="flex flex-wrap items-center gap-3">
+              <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-slate-500">Method:</label>
+                <select
+                  value={methodFilter}
+                  onChange={(e) => setMethodFilter(e.target.value)}
+                  className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
+                >
+                  <option value="all">All Methods</option>
+                  <option value="cash">Cash</option>
+                  <option value="bank">Bank Transfer</option>
+                  <option value="cheque">Cheque</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -329,18 +336,34 @@ export default function PaymentsPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => handleDelete(pay)}
-                          disabled={isDeleting}
-                          title="Delete payment and roll back balance"
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-50"
-                        >
-                          {isDeleting ? (
-                            <span className="w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full animate-spin inline-block"></span>
-                          ) : (
-                            <Trash2 className="w-4 h-4" />
-                          )}
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <Link
+                            href={`/payments/${pay.id}`}
+                            title="View Payment Voucher"
+                            className="p-1.5 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            href={`/payments/${pay.id}/edit`}
+                            title="Edit Payment"
+                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Link>
+                          <button
+                            onClick={() => handleDelete(pay)}
+                            disabled={isDeleting}
+                            title="Delete payment and roll back balance"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-50"
+                          >
+                            {isDeleting ? (
+                              <span className="w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full animate-spin inline-block"></span>
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

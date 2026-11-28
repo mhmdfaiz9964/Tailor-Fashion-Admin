@@ -1,0 +1,358 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { 
+  ArrowLeft, Download, Printer, Share2, Edit, Trash2, 
+  ArrowDownLeft, ArrowUpRight, Building2, User,
+  Landmark, CreditCard, Wallet, Calendar, FileText
+} from "lucide-react";
+import { Payment, BankAccount } from "@/types";
+import { getPayment, deletePayment } from "@/lib/services/payments";
+import { listenBanks } from "@/lib/services/banks";
+import { numberToWords } from "@/lib/utils/numberToWords";
+import { generatePaymentVoucherPdf } from "@/lib/utils/generatePaymentVoucherPdf";
+
+export default function PaymentShowPage() {
+  const params = useParams();
+  const router = useRouter();
+  const paymentId = params.id as string;
+
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [banks, setBanks] = useState<BankAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!paymentId) return;
+
+    let isMounted = true;
+    getPayment(paymentId).then((data) => {
+      if (isMounted) {
+        setPayment(data);
+        setLoading(false);
+      }
+    });
+
+    const unsubBanks = listenBanks(setBanks);
+    return () => {
+      isMounted = false;
+      unsubBanks();
+    };
+  }, [paymentId]);
+
+  if (loading) {
+    return (
+      <div className="p-16 flex flex-col justify-center items-center text-slate-500 gap-3">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <p className="text-sm font-medium">Loading payment voucher details...</p>
+      </div>
+    );
+  }
+
+  if (!payment) {
+    return (
+      <div className="max-w-xl mx-auto p-12 text-center bg-white rounded-2xl border border-slate-200 mt-8 space-y-4">
+        <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
+          <FileText className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900">Payment Record Not Found</h2>
+        <p className="text-sm text-slate-500">The requested payment ID does not exist or may have been removed.</p>
+        <Link
+          href="/payments"
+          className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-xl text-sm font-bold hover:bg-[#003818] transition"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Payments
+        </Link>
+      </div>
+    );
+  }
+
+  const isPaymentIn = payment.paymentType === "in" || (!payment.paymentType && payment.partyType === "customer");
+  const voucherNo = `VOUC-${payment.id?.slice(-8).toUpperCase() || "NEW"}`;
+  const amount = Number(payment.amount) || 0;
+  const amountInWords = numberToWords(amount);
+  const matchedBank = banks.find((b) => b.id === payment.bankId);
+  const bankName = matchedBank ? `${matchedBank.name} (${matchedBank.bankName})` : undefined;
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleDownloadPdf = () => {
+    generatePaymentVoucherPdf(payment, bankName);
+  };
+
+  const handleShareWhatsApp = () => {
+    const typeLabel = isPaymentIn ? "Receipt" : "Payment Voucher";
+    const partyLabel = isPaymentIn ? "Received from" : "Paid to";
+    const dateStr = payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString("en-GB") : "-";
+    const message = `*TAILOR FASHION - Official ${typeLabel}*\n\n` +
+      `*Voucher No:* ${voucherNo}\n` +
+      `*Date:* ${dateStr}\n` +
+      `*${partyLabel}:* ${payment.partyName}\n` +
+      `*Amount:* Rs. ${amount.toLocaleString()} (${amountInWords})\n` +
+      `*Method:* ${payment.paymentMethod?.toUpperCase()}${payment.chequeNumber ? ` (Cheque #${payment.chequeNumber})` : ""}\n` +
+      (payment.reference ? `*Reference:* ${payment.reference}\n` : "") +
+      (payment.invoiceId ? `*Invoice Ref:* ${payment.invoiceId}\n` : "") +
+      `\n_Proof of payment successfully recorded._`;
+
+    const encoded = encodeURIComponent(message);
+    window.open(`https://api.whatsapp.com/send?text=${encoded}`, "_blank");
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Are you sure you want to delete this payment of Rs. ${amount.toLocaleString()}? This will restore party & invoice balances.`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deletePayment(payment);
+      router.push("/payments");
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete payment.");
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-16">
+      {/* Top Controls Header (Hidden in Print) */}
+      <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/payments"
+            className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 transition"
+            title="Back to Payments"
+          >
+            <ArrowLeft className="w-5 h-5 text-slate-600" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Payment Voucher
+              </h2>
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                isPaymentIn
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-rose-50 text-rose-700 border border-rose-200"
+              }`}>
+                {isPaymentIn ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+                {isPaymentIn ? "Receipt Voucher (In)" : "Disbursement Voucher (Out)"}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 font-mono mt-0.5">{voucherNo}</p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center flex-wrap gap-2">
+          <button
+            onClick={handleDownloadPdf}
+            className="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition flex items-center shadow-sm"
+          >
+            <Download className="w-4 h-4 mr-1.5" />
+            Download PDF
+          </button>
+          
+          <button
+            onClick={handlePrint}
+            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition flex items-center shadow-sm"
+          >
+            <Printer className="w-4 h-4 mr-1.5" />
+            Print Voucher
+          </button>
+
+          <button
+            onClick={handleShareWhatsApp}
+            className="px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition flex items-center shadow-sm"
+          >
+            <Share2 className="w-4 h-4 mr-1.5" />
+            Share WhatsApp
+          </button>
+
+          <Link
+            href={`/payments/${payment.id}/edit`}
+            className="px-3.5 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold hover:bg-blue-100 transition flex items-center"
+          >
+            <Edit className="w-4 h-4 mr-1.5" />
+            Edit
+          </Link>
+
+          <button
+            onClick={handleDelete}
+            disabled={deleting}
+            className="p-2 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition disabled:opacity-50"
+            title="Delete Payment"
+          >
+            {deleting ? (
+              <span className="w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full animate-spin inline-block"></span>
+            ) : (
+              <Trash2 className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Printable Voucher Card */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden p-6 sm:p-10 print:p-0 print:border-none print:shadow-none space-y-6">
+        {/* Voucher Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-black text-sm">
+                TF
+              </div>
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight">TAILOR FASHION</h1>
+            </div>
+            <p className="text-xs text-slate-500 font-medium">Trimming Store & Wholesale Garment Accessories</p>
+            <p className="text-xs text-slate-400 mt-0.5">Colombo, Sri Lanka | Official Proof of Payment</p>
+          </div>
+
+          <div className="sm:text-right bg-slate-50 sm:bg-transparent p-4 sm:p-0 rounded-xl w-full sm:w-auto border sm:border-none border-slate-200">
+            <span className={`inline-block px-3 py-1 rounded-md text-xs font-black uppercase tracking-wider mb-2 ${
+              isPaymentIn ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+            }`}>
+              {isPaymentIn ? "Official Receipt Voucher" : "Official Payment Voucher"}
+            </span>
+            <div className="text-sm font-mono font-bold text-slate-900">
+              Voucher #: <span className="text-primary">{voucherNo}</span>
+            </div>
+            <div className="text-xs text-slate-500 mt-1 flex items-center sm:justify-end gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              Date: {payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString("en-GB") : "-"}
+            </div>
+          </div>
+        </div>
+
+        {/* Voucher Details Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              {isPaymentIn ? "Received From" : "Paid To"}
+            </span>
+            <div className="flex items-center gap-2">
+              {payment.partyType === "customer" ? (
+                <User className="w-5 h-5 text-emerald-600" />
+              ) : (
+                <Building2 className="w-5 h-5 text-blue-600" />
+              )}
+              <div>
+                <p className="font-black text-slate-900 text-base">{payment.partyName || "General"}</p>
+                <p className="text-xs text-slate-500 capitalize">{payment.partyType} Account</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              Category / Purpose
+            </span>
+            <p className="font-bold text-slate-800 text-sm">{payment.category || (isPaymentIn ? "Customer Settlement" : "Supplier Bill Settlement")}</p>
+            {payment.reference && (
+              <p className="text-xs text-slate-500 font-mono mt-0.5">Ref: {payment.reference}</p>
+            )}
+          </div>
+
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              Payment Method
+            </span>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900 capitalize">
+              {payment.paymentMethod === "cash" && <Wallet className="w-4 h-4 text-emerald-600" />}
+              {payment.paymentMethod === "bank" && <Landmark className="w-4 h-4 text-blue-600" />}
+              {payment.paymentMethod === "cheque" && <CreditCard className="w-4 h-4 text-purple-600" />}
+              <span>{payment.paymentMethod}</span>
+              {payment.chequeNumber && (
+                <span className="text-xs font-mono font-normal text-slate-500 ml-1">
+                  (Cheque #{payment.chequeNumber})
+                </span>
+              )}
+            </div>
+            {matchedBank && (
+              <p className="text-xs text-slate-500 mt-0.5">
+                Bank: {matchedBank.name} - {matchedBank.bankName}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              Related Document
+            </span>
+            {payment.invoiceId ? (
+              <Link href={`/invoices/${payment.invoiceId}`} className="text-sm font-bold text-primary hover:underline font-mono">
+                Invoice #{payment.invoiceId}
+              </Link>
+            ) : payment.purchaseId ? (
+              <Link href={`/purchases/${payment.purchaseId}`} className="text-sm font-bold text-blue-600 hover:underline font-mono">
+                Bill #{payment.purchaseId}
+              </Link>
+            ) : (
+              <p className="text-sm text-slate-500 italic">Direct On-Account Settlement</p>
+            )}
+          </div>
+        </div>
+
+        {/* Amount Box */}
+        <div className={`p-6 rounded-2xl border ${
+          isPaymentIn ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"
+        }`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Total Amount Paid
+              </span>
+              <div className={`text-3xl font-black mt-1 ${isPaymentIn ? "text-emerald-700" : "text-rose-700"}`}>
+                Rs. {amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="text-xs font-medium text-slate-500 sm:text-right max-w-sm">
+              <span className="font-bold text-slate-700 block mb-0.5">Amount In Words:</span>
+              <span className="italic">{amountInWords}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Notes & Remarks */}
+        <div className="space-y-1.5 pt-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Notes / Narration
+          </span>
+          <p className="text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            {payment.note?.trim() || "No additional remarks. Ledger balances have been credited/debited accurately."}
+          </p>
+        </div>
+
+        {/* Signatures Section */}
+        <div className="pt-12 grid grid-cols-3 gap-6 text-center">
+          <div>
+            <div className="border-b border-slate-300 pb-2 mb-1.5"></div>
+            <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Prepared By</p>
+            <p className="text-[10px] text-slate-400">Cashier / Entry Operator</p>
+          </div>
+          <div>
+            <div className="border-b border-slate-300 pb-2 mb-1.5"></div>
+            <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Checked & Verified</p>
+            <p className="text-[10px] text-slate-400">Accounts Department</p>
+          </div>
+          <div>
+            <div className="border-b border-slate-300 pb-2 mb-1.5"></div>
+            <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">Receiver Signature</p>
+            <p className="text-[10px] text-slate-400">Party / Authorized Payee</p>
+          </div>
+        </div>
+
+        {/* Footer Disclaimer */}
+        <div className="pt-6 border-t border-slate-100 text-center">
+          <p className="text-[11px] text-slate-400">
+            This is a computer-generated voucher and serves as official proof of payment.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

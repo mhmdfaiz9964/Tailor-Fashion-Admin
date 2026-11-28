@@ -19,6 +19,7 @@ export default function InvoiceDetailPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [returns, setReturns] = useState<Return[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showCompanyHeader, setShowCompanyHeader] = useState(false);
 
   useEffect(() => {
     if (!invoiceId) return;
@@ -28,7 +29,11 @@ export default function InvoiceDetailPage() {
       doc(db, "invoices", invoiceId),
       (invSnap) => {
         if (invSnap.exists()) {
-          setInvoice({ id: invSnap.id, ...invSnap.data() } as Invoice);
+          const invData = invSnap.data() as Invoice;
+          setInvoice({ id: invSnap.id, ...invData });
+          if (invData.showCompanyHeader !== undefined) {
+            setShowCompanyHeader(invData.showCompanyHeader);
+          }
         } else {
           setInvoice(null);
         }
@@ -99,7 +104,18 @@ export default function InvoiceDetailPage() {
           </span>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button 
+            onClick={() => setShowCompanyHeader(!showCompanyHeader)}
+            className={`px-3.5 py-2 border rounded-lg text-xs font-bold transition flex items-center ${
+              showCompanyHeader 
+                ? "bg-primary text-white border-primary" 
+                : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+            }`}
+            title="Toggle company name on invoice"
+          >
+            {showCompanyHeader ? "Company Name: Visible" : "Company Name: Hidden"}
+          </button>
           <Link 
             href={`/invoices/${invoice.id}/edit`}
             className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition flex items-center"
@@ -164,13 +180,21 @@ export default function InvoiceDetailPage() {
           
           {/* Company Details (2-Line Text Format) */}
           <div className="flex-1 space-y-1">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
-            <p className="text-slate-600 font-medium text-sm">
-              Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
-            </p>
-            <p className="text-slate-600 font-medium text-sm">
-              +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
-            </p>
+            {showCompanyHeader ? (
+              <>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
+                <p className="text-slate-600 font-medium text-sm">
+                  Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
+                </p>
+                <p className="text-slate-600 font-medium text-sm">
+                  +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
+                </p>
+              </>
+            ) : (
+              <div className="p-3 border border-dashed border-slate-200 rounded-xl bg-slate-50/50 print:hidden text-xs text-slate-400">
+                Company header removed by default (pre-printed stationery format). Click &quot;Company Name: Hidden&quot; above to show.
+              </div>
+            )}
           </div>
 
           <div className="w-full md:w-[450px]">

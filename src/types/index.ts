@@ -134,6 +134,7 @@ export interface Invoice {
   
   notes?: string;
   status: "paid" | "partial" | "pending" | "overdue";
+  showCompanyHeader?: boolean;
   
   isDeleted?: boolean;
   deletedAt?: number;

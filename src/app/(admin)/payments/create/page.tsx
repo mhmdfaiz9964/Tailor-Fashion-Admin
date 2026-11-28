@@ -91,10 +91,12 @@ function CreatePaymentForm() {
 
     setLoading(true);
     try {
-      let finalPartyName = formData.partyName;
+      let finalPartyName = formData.partyName.trim();
       if (formData.partyType === "customer") {
         const c = customers.find(x => x.id === formData.partyId);
-        if (c) finalPartyName = c.name;
+        if (c) {
+          finalPartyName = c.name || c.companyName || "Customer";
+        }
         if (!finalPartyName && !formData.partyId) {
           alert("Please select a customer");
           setLoading(false);
@@ -102,38 +104,44 @@ function CreatePaymentForm() {
         }
       } else if (formData.partyType === "supplier") {
         const s = suppliersList.find(x => x.id === formData.partyId);
-        if (s) finalPartyName = s.companyName || s.name;
+        if (s) {
+          finalPartyName = s.companyName || s.name || "Supplier";
+        }
         if (!finalPartyName && !formData.partyId) {
           alert("Please select a supplier");
           setLoading(false);
           return;
         }
       } else {
-        if (!finalPartyName.trim()) {
+        if (!finalPartyName) {
           alert("Please specify the party or payee name");
           setLoading(false);
           return;
         }
       }
 
-      await createPayment({
+      let validDate = new Date().toISOString();
+      if (formData.paymentDate) {
+        const p = new Date(formData.paymentDate);
+        if (!isNaN(p.getTime())) validDate = p.toISOString();
+      }
+
+      const created = await createPayment({
         ...formData,
         paymentType,
         category,
         partyName: finalPartyName,
-        paymentDate: new Date(formData.paymentDate).toISOString(),
+        paymentDate: validDate,
       });
 
-      if (formData.invoiceId) {
-        router.push(`/invoices/${formData.invoiceId}`);
-      } else if (formData.purchaseId) {
-        router.push(`/purchases/${formData.purchaseId}`);
+      if (created?.id) {
+        router.push(`/payments/${created.id}`);
       } else {
         router.push("/payments");
       }
     } catch (error) {
       console.error(error);
-      alert("Failed to record payment.");
+      alert("Failed to record payment. Please check your inputs.");
       setLoading(false);
     }
   };

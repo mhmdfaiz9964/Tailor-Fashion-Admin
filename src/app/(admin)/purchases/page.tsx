@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Purchase } from "@/types";
 import { listenPurchases, deletePurchase } from "@/lib/services/purchases";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -22,6 +23,7 @@ export default function PurchasesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [currentPage, setCurrentPage] = useState(1);
 
   // Delete modal state
@@ -66,10 +68,11 @@ export default function PurchasesPage() {
 
       const matchesStatus = statusFilter === "all" || p.status?.toLowerCase() === statusFilter.toLowerCase();
       const matchesMethod = methodFilter === "all" || p.paymentMethod?.toLowerCase() === methodFilter.toLowerCase();
+      const matchesDate = isDateInFilter(p.purchaseDate || p.createdAt, dateFilter);
 
-      return matchesSearch && matchesStatus && matchesMethod;
+      return matchesSearch && matchesStatus && matchesMethod && matchesDate;
     });
-  }, [purchases, searchQuery, statusFilter, methodFilter]);
+  }, [purchases, searchQuery, statusFilter, methodFilter, dateFilter]);
 
   const totalPages = Math.ceil(filteredPurchases.length / ITEMS_PER_PAGE);
   const paginatedPurchases = filteredPurchases.slice(
@@ -187,6 +190,8 @@ export default function PurchasesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}

@@ -4,6 +4,7 @@ import AddPaymentModal from "@/components/invoices/AddPaymentModal";
 import { db } from "@/lib/firebase";
 import { listenBanks } from "@/lib/services/banks";
 import { listenInvoices } from "@/lib/services/invoices";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 import { Invoice } from "@/types";
 import { collection, doc, getDocs, query, updateDoc, where } from "firebase/firestore";
 import { DollarSign, Edit, Eye, Plus, Printer, Search, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
@@ -19,6 +20,7 @@ export default function InvoicesPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [banks, setBanks] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<Invoice | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -67,9 +69,10 @@ export default function InvoicesPage() {
         (inv.customerName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (inv.customerPhone || "").includes(searchQuery);
       const matchesStatus = statusFilter ? inv.status === statusFilter : true;
-      return matchesSearch && matchesStatus;
+      const matchesDate = isDateInFilter(inv.invoiceDate || inv.createdAt, dateFilter);
+      return matchesSearch && matchesStatus && matchesDate;
     });
-  }, [invoices, searchQuery, statusFilter]);
+  }, [invoices, searchQuery, statusFilter, dateFilter]);
 
   const totalPages = Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE);
   const paginatedInvoices = filteredInvoices.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -123,9 +126,10 @@ export default function InvoicesPage() {
               className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
             <select
-              className="border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 bg-white transition"
+              className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 bg-white transition"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >

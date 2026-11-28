@@ -5,6 +5,7 @@ import { Plus, Search, Receipt, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Expense } from "@/types";
 import { listenExpenses } from "@/lib/services/expenses";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -12,8 +13,7 @@ export default function ExpensesPage() {
   
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [expenseType, setExpenseType] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("all");
   const [category, setCategory] = useState("all");
@@ -34,8 +34,7 @@ export default function ExpensesPage() {
     if (searchQuery && !e.title.toLowerCase().includes(searchQuery.toLowerCase()) && !e.expenseNo.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     
     // Date Range
-    if (startDate && new Date(e.expenseDate) < new Date(startDate)) return false;
-    if (endDate && new Date(e.expenseDate) > new Date(endDate)) return false;
+    if (!isDateInFilter(e.expenseDate || e.createdAt, dateFilter)) return false;
     
     // Dropdowns
     if (expenseType !== "all" && e.expenseType !== expenseType) return false;
@@ -86,8 +85,9 @@ export default function ExpensesPage() {
               className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-primary"
             />
           </div>
-          <input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-primary" />
-          <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-primary" />
+          <div className="md:col-span-2">
+            <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+          </div>
           <select value={expenseType} onChange={e=>setExpenseType(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-primary">
             <option value="all">All Types</option>
             <option value="daily">Daily</option>

@@ -5,7 +5,7 @@ import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
-export type Role = "Super Admin" | "Admin" | "Staff";
+export type Role = "Super Admin" | "Admin" | "Staff" | string;
 
 export interface UserProfile {
   uid: string;
@@ -72,8 +72,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (module === "settings" && action === "critical") return false;
       return true;
     }
-    // Staff logic based on permissions object
-    if (profile.role === "Staff" && profile.permissions) {
+    // Check custom or role permissions object
+    if (profile.permissions) {
       return !!profile.permissions[module]?.[action];
     }
     return false;

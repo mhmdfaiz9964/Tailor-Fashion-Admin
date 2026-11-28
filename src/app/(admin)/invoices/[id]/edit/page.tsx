@@ -31,12 +31,13 @@ export default function InvoiceEditPage() {
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showCompanyHeader, setShowCompanyHeader] = useState(false);
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema) as any, // eslint-disable-line @typescript-eslint/no-explicit-any
   });
 
-  const { control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { control, handleSubmit, watch, setValue, getValues, formState: { errors } } = form;
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
   useEffect(() => {
@@ -51,6 +52,9 @@ export default function InvoiceEditPage() {
         if (invSnap.exists()) {
           const inv = invSnap.data() as Invoice;
           setOriginalInvoice(inv);
+          if (inv.showCompanyHeader !== undefined) {
+            setShowCompanyHeader(inv.showCompanyHeader);
+          }
           form.reset({
             invoiceNo: inv.invoiceNo,
             prefix: inv.prefix,
@@ -216,6 +220,7 @@ export default function InvoiceEditPage() {
       await updateDoc(ref, {
         ...data,
         status,
+        showCompanyHeader,
         updatedAt: Date.now()
       });
       
@@ -254,14 +259,37 @@ export default function InvoiceEditPage() {
         <div className="p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start gap-8">
           
           {/* Company Details (2-Line Text Format) */}
-          <div className="flex-1 space-y-1">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
-            <p className="text-slate-600 font-medium text-sm">
-              Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
-            </p>
-            <p className="text-slate-600 font-medium text-sm">
-              +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
-            </p>
+          <div className="flex-1 space-y-2">
+            <div className="flex items-center gap-2 mb-2 print:hidden">
+              <label className="relative inline-flex items-center cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showCompanyHeader}
+                  onChange={(e) => setShowCompanyHeader(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                <span className="ml-2.5 text-xs font-bold text-slate-700">
+                  {showCompanyHeader ? "Company Header: Enabled" : "Company Header: Removed (Default)"}
+                </span>
+              </label>
+            </div>
+
+            {showCompanyHeader ? (
+              <div className="space-y-1">
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
+                <p className="text-slate-600 font-medium text-sm">
+                  Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
+                </p>
+                <p className="text-slate-600 font-medium text-sm">
+                  +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 border border-dashed border-slate-200 rounded-xl bg-slate-50/60 print:hidden text-xs text-slate-400">
+                Company header removed by default (pre-printed stationery format). Enable toggle above to display.
+              </div>
+            )}
           </div>
 
           {/* Invoice Details */}

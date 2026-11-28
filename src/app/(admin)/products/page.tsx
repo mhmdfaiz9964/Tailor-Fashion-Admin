@@ -257,7 +257,7 @@ export default function ProductsPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search by name, SKU or design no..."
+              placeholder="Search by name, item number..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-primary"
@@ -328,7 +328,7 @@ export default function ProductsPage() {
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="px-6 py-3.5">Product Details</th>
-                  <th className="px-6 py-3.5">Design & SKU</th>
+                  <th className="px-6 py-3.5">Item Number</th>
                   <th className="px-6 py-3.5">Category & Supplier</th>
                   <th className="px-6 py-3.5 text-center">Stock</th>
                   <th className="px-6 py-3.5 text-right">Cost Price</th>
@@ -493,11 +493,11 @@ export default function ProductsPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Product Code / SKU
+                    Item Number
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. ZIP-001"
+                    placeholder="e.g. ITM-001 / ZIP-001"
                     value={formData.productCode}
                     onChange={(e) => setFormData({ ...formData, productCode: e.target.value })}
                     className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-primary"

@@ -26,6 +26,7 @@ export default function InvoiceCreatePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [banks, setBanks] = useState<BankAccount[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showCompanyHeader, setShowCompanyHeader] = useState(false);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -232,6 +233,7 @@ export default function InvoiceCreatePage() {
           amount: (Number(item.qty) || 1) * (Number(item.rate) || 0),
         })),
         status,
+        showCompanyHeader,
         isDeleted: false,
       } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -323,14 +325,37 @@ export default function InvoiceCreatePage() {
       <form className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible" onSubmit={(e) => e.preventDefault()}>
         {/* Invoice Header Section */}
         <div className="p-5 sm:p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start gap-6 md:gap-8">
-          <div className="flex-1 space-y-1">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
-            <p className="text-slate-600 font-medium text-xs sm:text-sm">
-              Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
-            </p>
-            <p className="text-slate-600 font-medium text-xs sm:text-sm">
-              +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
-            </p>
+          <div className="flex-1 space-y-2">
+            <div className="flex items-center gap-2 mb-2 print:hidden">
+              <label className="relative inline-flex items-center cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showCompanyHeader}
+                  onChange={(e) => setShowCompanyHeader(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                <span className="ml-2.5 text-xs font-bold text-slate-700">
+                  {showCompanyHeader ? "Company Header: Enabled" : "Company Header: Removed (Default)"}
+                </span>
+              </label>
+            </div>
+
+            {showCompanyHeader ? (
+              <div className="space-y-1">
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Tailor Fashion</h1>
+                <p className="text-slate-600 font-medium text-xs sm:text-sm">
+                  Tailor Fashion | No-123/9 - 2nd Cross Street, Pettah Colombo-11
+                </p>
+                <p className="text-slate-600 font-medium text-xs sm:text-sm">
+                  +92 300 1234567 | <a href="mailto:info@tailorfashion.com" className="text-primary hover:underline">info@tailorfashion.com</a>
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 border border-dashed border-slate-200 rounded-xl bg-slate-50/60 print:hidden text-xs text-slate-400">
+                Company header removed by default (stationery format). Toggle above to show company name.
+              </div>
+            )}
           </div>
 
           <div className="w-full md:w-[420px]">

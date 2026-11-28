@@ -9,15 +9,14 @@ import { ArrowLeft, Printer } from "lucide-react";
 import Link from "next/link";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 
 export default function ProfitReportPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
 
   useEffect(() => {
     let invoicesData: Invoice[] = [];
@@ -43,11 +42,7 @@ export default function ProfitReportPage() {
   }, []);
 
   const filterByDate = (dateString: string) => {
-    if (!startDate && !endDate) return true;
-    const d = new Date(dateString);
-    if (startDate && d < new Date(startDate)) return false;
-    if (endDate && d > new Date(endDate)) return false;
-    return true;
+    return isDateInFilter(dateString, dateFilter);
   };
 
   const filteredInvoices = invoices.filter(i => filterByDate(i.invoiceDate));
@@ -95,14 +90,10 @@ export default function ProfitReportPage() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
-        <div className="flex items-center gap-2 flex-1">
-          <input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="px-3 py-2 border rounded-lg text-sm w-full" />
-          <span className="text-slate-400 font-bold">to</span>
-          <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="px-3 py-2 border rounded-lg text-sm w-full" />
-        </div>
-        <button onClick={exportPDF} className="p-2 border rounded-lg hover:bg-slate-50 text-slate-600 flex items-center gap-2">
-          <Printer className="w-4 h-4" /> <span className="text-sm font-bold">PDF</span>
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+        <button onClick={exportPDF} className="px-3 py-2 border rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-xs font-bold">
+          <Printer className="w-4 h-4" /> <span>Export PDF</span>
         </button>
       </div>
 

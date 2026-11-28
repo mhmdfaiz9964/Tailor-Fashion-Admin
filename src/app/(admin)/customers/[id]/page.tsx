@@ -12,8 +12,9 @@ import { listenCustomerReturns } from "@/lib/services/returns";
 import { listenTransactionsByCustomer } from "@/lib/services/ledgerService";
 import { listenBanks } from "@/lib/services/banks";
 import { listenSuppliers } from "@/lib/services/suppliers";
-import { Mail, Phone, MapPin, Edit, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, DollarSign, Eye, Plus, Trash2 } from "lucide-react";
+import { Mail, Phone, MapPin, Edit, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, DollarSign, Eye, Plus, Trash2, Download, Share2 } from "lucide-react";
 import Link from "next/link";
+import { generateStatementPdf, StatementEntry } from "@/lib/utils/generateStatementPdf";
 import AddPaymentModal from "@/components/invoices/AddPaymentModal";
 import ChequeStatusBadge from "@/components/cheques/ChequeStatusBadge";
 import ChequeDetailsModal from "@/components/cheques/ChequeDetailsModal";
@@ -104,6 +105,90 @@ export default function CustomerDetailPage() {
   const totalPaid = customer.totalPaid || invoices.reduce((s, i) => s + (Number(i.paidAmount) || 0), 0);
   const pendingDue = customer.pendingBalance !== undefined ? customer.pendingBalance : Math.max(0, totalBilled - totalPaid);
 
+  const handleDownloadStatement = () => {
+    if (!customer) return;
+    const entries: StatementEntry[] = [];
+
+    // Add Invoices
+    invoices.forEach((inv) => {
+      entries.push({
+        date: inv.invoiceDate || (inv.createdAt ? new Date(inv.createdAt).toISOString().split("T")[0] : "-"),
+        type: "Invoice",
+        reference: `${inv.prefix || "INV-"}${inv.invoiceNo}`,
+        description: `Sales Invoice (${inv.items?.length || 0} items)`,
+        debit: Number(inv.total) || 0,
+        credit: 0,
+        runningBalance: 0,
+      });
+    });
+
+    // Add Payments
+    payments.forEach((pay) => {
+      const isPayIn = pay.paymentType === "in" || (!pay.paymentType && pay.partyType === "customer");
+      entries.push({
+        date: pay.paymentDate ? pay.paymentDate.split("T")[0] : "-",
+        type: isPayIn ? "Payment Received" : "Refund Paid",
+        reference: pay.reference || `PAY-${pay.id?.slice(-6).toUpperCase()}`,
+        description: `${pay.category || "Payment"} via ${pay.paymentMethod}${pay.chequeNumber ? ` (CHQ #${pay.chequeNumber})` : ""}`,
+        debit: isPayIn ? 0 : Number(pay.amount) || 0,
+        credit: isPayIn ? Number(pay.amount) || 0 : 0,
+        runningBalance: 0,
+      });
+    });
+
+    // Add Returns
+    returns.forEach((ret) => {
+      entries.push({
+        date: ret.returnDate || (ret.createdAt ? new Date(ret.createdAt).toISOString().split("T")[0] : "-"),
+        type: "Sales Return",
+        reference: ret.returnNo || `RET-${ret.id?.slice(-6).toUpperCase()}`,
+        description: `Return Settlement`,
+        debit: 0,
+        credit: Number(ret.totalRefundAmount) || 0,
+        runningBalance: 0,
+      });
+    });
+
+    // Sort entries chronologically
+    entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    // Calculate running balance
+    let running = 0;
+    entries.forEach((e) => {
+      running += (e.debit - e.credit);
+      e.runningBalance = running;
+    });
+
+    generateStatementPdf(
+      {
+        id: customer.id,
+        name: customer.name,
+        companyName: customer.companyName,
+        phone: customer.phone,
+        email: customer.email,
+        address: customer.address,
+        partyType: "customer",
+        totalBilled: customer.totalOwed || 0,
+        totalPaid: customer.totalPaid || 0,
+        pendingBalance: pendingDue,
+      },
+      entries,
+      "Complete Transaction History"
+    );
+  };
+
+  const handleShareStatement = () => {
+    if (!customer) return;
+    const message = `*TAILOR FASHION - Statement of Account*\n\n` +
+      `*Customer:* ${customer.name} ${customer.companyName ? `(${customer.companyName})` : ""}\n` +
+      `*Total Billed:* Rs. ${(customer.totalOwed || 0).toLocaleString()}\n` +
+      `*Total Paid:* Rs. ${(customer.totalPaid || 0).toLocaleString()}\n` +
+      `*Current Outstanding Balance:* Rs. ${pendingDue.toLocaleString()}\n\n` +
+      `_Please contact us for statement queries or payment reconciliation._`;
+
+    window.open(`https://api.whatsapp.com/send?phone=${customer.phone?.replace(/[^0-9]/g, "") || ""}&text=${encodeURIComponent(message)}`, "_blank");
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Info */}
@@ -124,9 +209,27 @@ export default function CustomerDetailPage() {
                 </div>
               </div>
             </div>
-            <Link href={`/customers/${customer.id}/edit`} className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition">
-              <Edit className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDownloadStatement}
+                className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition flex items-center shadow-sm"
+                title="Download Clean PDF Statement"
+              >
+                <Download className="w-3.5 h-3.5 mr-1" />
+                Statement PDF
+              </button>
+              <button
+                onClick={handleShareStatement}
+                className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition flex items-center shadow-sm"
+                title="Send Statement via WhatsApp"
+              >
+                <Share2 className="w-3.5 h-3.5 mr-1" />
+                WhatsApp
+              </button>
+              <Link href={`/customers/${customer.id}/edit`} className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition" title="Edit Customer">
+                <Edit className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </div>
 

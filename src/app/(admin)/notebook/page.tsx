@@ -126,6 +126,7 @@ export default function NotebookPage() {
     });
 
     return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, localStorageKey]);
 
   // Focus textarea when page changes or loads

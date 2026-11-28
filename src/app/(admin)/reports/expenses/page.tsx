@@ -8,13 +8,13 @@ import Link from "next/link";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 
 export default function ExpensesReportPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -27,8 +27,7 @@ export default function ExpensesReportPage() {
   }, []);
 
   const filtered = expenses.filter(e => {
-    if (startDate && new Date(e.expenseDate) < new Date(startDate)) return false;
-    if (endDate && new Date(e.expenseDate) > new Date(endDate)) return false;
+    if (!isDateInFilter(e.expenseDate || e.createdAt, dateFilter)) return false;
     if (categoryFilter !== "all" && e.categoryName !== categoryFilter) return false;
     if (search) {
       const q = search.toLowerCase();
@@ -84,10 +83,9 @@ export default function ExpensesReportPage() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-4">
-        <input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" />
-        <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" />
-        <select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-4">
+        <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
+        <select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="px-3 py-2 border rounded-xl text-xs font-semibold bg-white text-slate-700">
           <option value="all">All Categories</option>
           {categories.map(c => <option key={c} value={c}>{c}</option>)}
         </select>

@@ -163,9 +163,9 @@ export default function ProductDetailPage() {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              SKU: <span className="font-mono text-slate-600 font-semibold">{product.productCode || "N/A"}</span>
+              Item Number: <span className="font-mono text-slate-600 font-semibold">{product.productCode || "N/A"}</span>
               {product.designNumber && (
-                <span className="ml-3">Design: <span className="font-semibold text-slate-600">{product.designNumber}</span></span>
+                <span className="ml-3">Design Ref: <span className="font-semibold text-slate-600">{product.designNumber}</span></span>
               )}
             </p>
           </div>

@@ -21,6 +21,7 @@ import {
   Search, Plus, ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
   Eye, CheckCircle2, Trash2, Edit, RotateCcw
 } from "lucide-react";
+import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
 
 type MainTab = "in" | "out" | "transferred";
 
@@ -48,7 +49,7 @@ export default function ChequesPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [partyTypeFilter, setPartyTypeFilter] = useState<string>("all");
   const [bankFilter, setBankFilter] = useState<string>("all");
-  const [dateRangeFilter, setDateRangeFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
 
   // Modals state
   const [viewCheque, setViewCheque] = useState<Cheque | null>(null);
@@ -110,22 +111,8 @@ export default function ChequesPage() {
       }
 
       // Date range filter
-      if (dateRangeFilter !== "all") {
-        const cDateStr = c.chequeDate || c.issueDate || "";
-        if (cDateStr) {
-          const cDate = new Date(cDateStr);
-          const now = new Date();
-          if (dateRangeFilter === "today") {
-            const todayStr = now.toISOString().split("T")[0];
-            if (cDateStr !== todayStr) return false;
-          } else if (dateRangeFilter === "this_month") {
-            if (cDate.getMonth() !== now.getMonth() || cDate.getFullYear() !== now.getFullYear()) {
-              return false;
-            }
-          } else if (dateRangeFilter === "this_year") {
-            if (cDate.getFullYear() !== now.getFullYear()) return false;
-          }
-        }
+      if (!isDateInFilter(c.chequeDate || c.issueDate || c.createdAt, dateFilter)) {
+        return false;
       }
 
       // Search query
@@ -144,7 +131,7 @@ export default function ChequesPage() {
 
       return true;
     });
-  }, [cheques, activeTab, statusFilter, partyTypeFilter, bankFilter, dateRangeFilter, search]);
+  }, [cheques, activeTab, statusFilter, partyTypeFilter, bankFilter, dateFilter, search]);
 
   // Overall Financial Calculations (Dynamic & Real-time)
   const stats = useMemo(() => {
@@ -213,10 +200,10 @@ export default function ChequesPage() {
     setStatusFilter("all");
     setPartyTypeFilter("all");
     setBankFilter("all");
-    setDateRangeFilter("all");
+    setDateFilter({ preset: "all", startDate: "", endDate: "" });
   };
 
-  const hasActiveFilters = search || statusFilter !== "all" || partyTypeFilter !== "all" || bankFilter !== "all" || dateRangeFilter !== "all";
+  const hasActiveFilters = search || statusFilter !== "all" || partyTypeFilter !== "all" || bankFilter !== "all" || dateFilter.preset !== "all" || dateFilter.startDate || dateFilter.endDate;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -428,16 +415,7 @@ export default function ChequesPage() {
           </select>
 
           {/* Date Filter */}
-          <select
-            value={dateRangeFilter}
-            onChange={(e) => setDateRangeFilter(e.target.value)}
-            className="w-full lg:w-auto px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white focus:outline-none focus:border-primary text-slate-700"
-          >
-            <option value="all">All Dates</option>
-            <option value="today">Today</option>
-            <option value="this_month">This Month</option>
-            <option value="this_year">This Year</option>
-          </select>
+          <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
 
           {hasActiveFilters && (
             <button
@@ -661,10 +639,11 @@ export default function ChequesPage() {
                           {canBeProcessed && (
                             <button
                               onClick={() => setProcessModal({ cheque: c, mode: "clear" })}
-                              title="Process / Clear"
-                              className="p-1 rounded-md text-emerald-600 hover:bg-emerald-50 transition"
+                              title="Process / Clear Cheque"
+                              className="px-2.5 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md shadow-sm transition flex items-center gap-1"
                             >
-                              <CheckCircle2 className="w-4 h-4" />
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Clear</span>
                             </button>
                           )}
 

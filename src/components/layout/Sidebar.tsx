@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, FileText, ShoppingCart,
   Package, ChevronDown, ChevronRight, LogOut,
   FolderOpen, Settings, CreditCard, RefreshCw, BarChart2, Briefcase, Wallet,
-  X, ChevronLeft
+  X, ChevronLeft, Store, ShieldCheck
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
@@ -37,6 +37,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
 
   const menuItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { name: "POS Counter", href: "/pos", icon: Store },
     { name: "Customers", href: "/customers", icon: Users },
     { name: "Invoices", href: "/invoices", icon: FileText },
     { name: "Sales", href: "/sales", icon: ShoppingCart },
@@ -56,6 +57,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
       ],
     },
     { name: "Stock Management", href: "/stock", icon: FolderOpen },
+    { name: "Document Vault", href: "/documents", icon: FolderOpen },
     { name: "Suppliers", href: "/suppliers", icon: Users },
     { name: "Bank Accounts", href: "/banks", icon: Briefcase },
     { name: "Cash Book", href: "/cashbook", icon: Wallet },
@@ -66,7 +68,8 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
     { name: "Reports", href: "/reports", icon: BarChart2 },
     { name: "Analytics", href: "/analytics", icon: BarChart2 },
     { name: "Quotations", href: "/quotations", icon: FileText },
-    { name: "Users", href: "/users", icon: Users },
+    { name: "Users & Staff", href: "/users", icon: Users },
+    { name: "Roles & Permissions", href: "/roles", icon: ShieldCheck },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 
