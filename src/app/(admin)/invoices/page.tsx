@@ -1,6 +1,8 @@
 "use client";
 
 import AddPaymentModal from "@/components/invoices/AddPaymentModal";
+import InvoicePrintModal from "@/components/invoices/InvoicePrintModal";
+import { PrintableInvoiceData } from "@/components/invoices/A4InvoiceTemplate";
 import { db } from "@/lib/firebase";
 import { listenBanks } from "@/lib/services/banks";
 import { listenInvoices } from "@/lib/services/invoices";
@@ -23,6 +25,7 @@ export default function InvoicesPage() {
   const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "all", startDate: "", endDate: "" });
   const [banks, setBanks] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<Invoice | null>(null);
+  const [printModalInvoice, setPrintModalInvoice] = useState<Invoice | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -220,9 +223,10 @@ export default function InvoicesPage() {
                             </button>
                           )}
                           <button
-                            className="p-1.5 text-slate-500 hover:text-slate-700 transition rounded-lg hover:bg-slate-100"
-                            title="Print"
-                            onClick={() => window.open(`/invoices/${inv.id}`, "_blank")}
+                            type="button"
+                            className="p-1.5 text-slate-500 hover:text-emerald-700 transition rounded-lg hover:bg-emerald-50"
+                            title="Print Clean A4 / Thermal"
+                            onClick={() => setPrintModalInvoice(inv)}
                           >
                             <Printer className="w-4 h-4" />
                           </button>
@@ -335,6 +339,14 @@ export default function InvoicesPage() {
           banks={banks.filter((b) => b.status === "active")}
           onClose={() => setPaymentModalInvoice(null)}
           onSuccess={() => setPaymentModalInvoice(null)}
+        />
+      )}
+
+      {printModalInvoice && (
+        <InvoicePrintModal
+          invoice={printModalInvoice as unknown as PrintableInvoiceData}
+          initialFormat="a4"
+          onClose={() => setPrintModalInvoice(null)}
         />
       )}
     </div>

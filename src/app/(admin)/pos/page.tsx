@@ -3,10 +3,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { 
   Search, ShoppingCart, Trash2, Plus, Minus, CreditCard, 
-  Wallet, Landmark, FileText, CheckCircle2, Printer, 
+  Wallet, Landmark, FileText, CheckCircle2, 
   X, ArrowLeftRight, 
   Grid, List, Image as ImageIcon, EyeOff, 
-  DollarSign, Store
+  DollarSign, Store, Download, Receipt, Eye
 } from "lucide-react";
 import Link from "next/link";
 import { Product, Customer } from "@/types";
@@ -14,6 +14,11 @@ import { listenProducts } from "@/lib/services/products";
 import { listenCustomers, createCustomer } from "@/lib/services/customers";
 import { createInvoice } from "@/lib/services/invoices";
 import { createCheque } from "@/lib/services/cheques";
+import { printIsolatedElement, downloadA4InvoicePDF, downloadThermalReceiptPDF } from "@/lib/printUtils";
+import A4InvoiceTemplate from "@/components/invoices/A4InvoiceTemplate";
+import ThermalReceiptTemplate from "@/components/invoices/ThermalReceiptTemplate";
+import InvoicePrintModal from "@/components/invoices/InvoicePrintModal";
+import toast from "react-hot-toast";
 
 interface CartItem {
   id: string; // unique cart key
@@ -90,6 +95,42 @@ export default function POSPage() {
   } | null>(null);
 
   const [savingOrder, setSavingOrder] = useState(false);
+  const [posPrintTab, setPosPrintTab] = useState<"thermal" | "a4">("thermal");
+  const [showFullPrintModal, setShowFullPrintModal] = useState(false);
+  const posThermalPrintRef = useRef<HTMLDivElement>(null);
+  const posA4PrintRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintThermal = () => {
+    if (!posThermalPrintRef.current || !completedSale) return;
+    printIsolatedElement(posThermalPrintRef.current.innerHTML, "thermal", `Receipt-${completedSale.invoiceNo}`);
+  };
+
+  const handlePrintA4 = () => {
+    if (!posA4PrintRef.current || !completedSale) return;
+    printIsolatedElement(posA4PrintRef.current.innerHTML, "a4", `Invoice-${completedSale.invoiceNo}`);
+  };
+
+  const handleDownloadThermalPDF = async () => {
+    if (!posThermalPrintRef.current || !completedSale) return;
+    try {
+      await downloadThermalReceiptPDF(posThermalPrintRef.current, `Receipt-${completedSale.invoiceNo}.pdf`);
+      toast.success("Thermal Receipt PDF downloaded!");
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to download PDF");
+    }
+  };
+
+  const handleDownloadA4PDF = async () => {
+    if (!posA4PrintRef.current || !completedSale) return;
+    try {
+      await downloadA4InvoicePDF(posA4PrintRef.current, `Invoice-${completedSale.invoiceNo}.pdf`);
+      toast.success("A4 Invoice PDF downloaded!");
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to download PDF");
+    }
+  };
 
   // Load preferences from localStorage on mount
   useEffect(() => {
@@ -1191,91 +1232,151 @@ export default function POSPage() {
 
       {/* DUAL PRINT & SALE COMPLETED MODAL */}
       {completedSale && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto max-h-[92vh] flex flex-col">
             {/* Header */}
-            <div className="p-6 bg-emerald-600 text-white text-center space-y-1">
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                <CheckCircle2 className="w-7 h-7 text-white" />
+            <div className="p-5 bg-[#004b21] text-white text-center space-y-1 shrink-0">
+              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-1.5">
+                <CheckCircle2 className="w-6 h-6 text-white" />
               </div>
-              <h3 className="text-xl font-black">Sale Completed Successfully!</h3>
+              <h3 className="text-lg sm:text-xl font-black">Sale Completed Successfully!</h3>
               <p className="text-xs text-white/90">Invoice #{completedSale.invoiceNo} &middot; Rs. {completedSale.total.toLocaleString()}</p>
             </div>
 
-            {/* Dual Print Action Buttons */}
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            {/* Modal Body */}
+            <div className="p-5 space-y-4 overflow-y-auto flex-1">
+              {/* Dual Print Action Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
-                  onClick={() => window.print()}
-                  className="p-4 rounded-xl border border-slate-200 hover:border-primary hover:bg-primary/5 transition flex flex-col items-center justify-center gap-2 text-center group"
+                  type="button"
+                  onClick={handlePrintThermal}
+                  className="p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/50 hover:bg-emerald-100/60 transition flex items-center gap-3 text-left group shadow-xs"
                 >
-                  <Printer className="w-6 h-6 text-primary group-hover:scale-110 transition" />
+                  <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
+                    <Receipt className="w-5 h-5" />
+                  </div>
                   <div>
-                    <span className="font-bold text-sm text-slate-900 block">Print Thermal Receipt</span>
-                    <span className="text-[11px] text-slate-400">80mm / 58mm POS Receipt</span>
+                    <span className="font-bold text-xs text-slate-900 block">Print Thermal Receipt</span>
+                    <span className="text-[10px] text-slate-500">80mm POS Slip (Instant)</span>
                   </div>
                 </button>
 
                 <button
-                  onClick={() => window.print()}
-                  className="p-4 rounded-xl border border-slate-200 hover:border-blue-600 hover:bg-blue-50/50 transition flex flex-col items-center justify-center gap-2 text-center group"
+                  type="button"
+                  onClick={handlePrintA4}
+                  className="p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/50 hover:bg-blue-100/60 transition flex items-center gap-3 text-left group shadow-xs"
                 >
-                  <FileText className="w-6 h-6 text-blue-600 group-hover:scale-110 transition" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
+                    <FileText className="w-5 h-5" />
+                  </div>
                   <div>
-                    <span className="font-bold text-sm text-slate-900 block">Print A4 Clean Invoice</span>
-                    <span className="text-[11px] text-slate-400">Full sheet invoice format</span>
+                    <span className="font-bold text-xs text-slate-900 block">Print A4 Clean Invoice</span>
+                    <span className="text-[10px] text-slate-500">Full Standard A4 Sheet</span>
                   </div>
                 </button>
               </div>
 
-              {/* Thermal Receipt Preview Box */}
-              <div className="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50/80 font-mono text-[11px] text-slate-800 space-y-1 max-h-56 overflow-y-auto">
-                <div className="text-center font-bold text-sm">TAILOR FASHION</div>
-                <div className="text-center text-[10px] text-slate-500">Pettah, Colombo-11 &middot; Tel: +94 77 000 0000</div>
-                <div className="border-b border-dashed border-slate-300 my-1.5"></div>
-                <div className="flex justify-between">
-                  <span>Bill: {completedSale.invoiceNo}</span>
-                  <span>{completedSale.date}</span>
+              {/* PDF & Fullscreen Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                <span className="font-bold text-slate-700">Export PDF:</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadThermalPDF}
+                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1 shadow-2xs"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Thermal PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadA4PDF}
+                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1 shadow-2xs"
+                  >
+                    <Download className="w-3.5 h-3.5 text-blue-600" />
+                    <span>A4 PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowFullPrintModal(true)}
+                    className="px-3 py-1.5 bg-primary text-white rounded-lg font-bold hover:bg-[#003818] transition flex items-center gap-1 shadow-xs"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Full Preview</span>
+                  </button>
                 </div>
-                <div>Customer: {completedSale.customerName}</div>
-                <div className="border-b border-dashed border-slate-300 my-1.5"></div>
-                {completedSale.items.map((it, idx) => (
-                  <div key={idx} className="flex justify-between">
-                    <span>{it.qty}x {it.name.slice(0, 18)}</span>
-                    <span>Rs. {it.amount.toLocaleString()}</span>
+              </div>
+
+              {/* Preview Format Tabs */}
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                  Receipt & Invoice Preview
+                </span>
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setPosPrintTab("thermal")}
+                    className={`px-3 py-1 rounded-md transition ${
+                      posPrintTab === "thermal" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    80mm Thermal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPosPrintTab("a4")}
+                    className={`px-3 py-1 rounded-md transition ${
+                      posPrintTab === "a4" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    A4 Invoice
+                  </button>
+                </div>
+              </div>
+
+              {/* Embedded Live Preview Box */}
+              <div className="border border-slate-200 rounded-xl p-3 bg-slate-100/70 max-h-64 overflow-y-auto flex justify-center">
+                {posPrintTab === "thermal" ? (
+                  <div className="shadow-md rounded-sm bg-white border border-slate-200 my-1">
+                    <ThermalReceiptTemplate invoice={completedSale} />
                   </div>
-                ))}
-                <div className="border-b border-dashed border-slate-300 my-1.5"></div>
-                <div className="flex justify-between font-bold">
-                  <span>TOTAL:</span>
-                  <span>Rs. {completedSale.total.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Paid ({completedSale.paymentMethod}):</span>
-                  <span>Rs. {completedSale.paidAmount.toLocaleString()}</span>
-                </div>
-                {completedSale.changeAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-bold">
-                    <span>Change:</span>
-                    <span>Rs. {completedSale.changeAmount.toLocaleString()}</span>
+                ) : (
+                  <div className="shadow-md rounded-sm bg-white border border-slate-200 w-full my-1 transform scale-[0.85] origin-top">
+                    <A4InvoiceTemplate invoice={completedSale} />
                   </div>
                 )}
-                {completedSale.chequeNo && (
-                  <div className="text-[10px] text-slate-500">Cheque #{completedSale.chequeNo} ({completedSale.chequeBank})</div>
-                )}
-                <div className="text-center text-[10px] text-slate-400 pt-2">** Thank You for Shopping with Us! **</div>
+              </div>
+
+              {/* Hidden Dedicated Render Trees for Isolated Printing */}
+              <div className="hidden" aria-hidden="true">
+                <div ref={posThermalPrintRef}>
+                  <ThermalReceiptTemplate invoice={completedSale} />
+                </div>
+                <div ref={posA4PrintRef}>
+                  <A4InvoiceTemplate invoice={completedSale} />
+                </div>
               </div>
 
               {/* Start next sale button */}
               <button
+                type="button"
                 onClick={handleStartNextSale}
-                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm"
+                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm"
               >
                 <span>Start Next Sale &rarr;</span>
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Fullscreen Invoice Print & Customizer Modal */}
+      {showFullPrintModal && completedSale && (
+        <InvoicePrintModal
+          invoice={completedSale}
+          initialFormat={posPrintTab}
+          onClose={() => setShowFullPrintModal(false)}
+        />
       )}
     </div>
   );

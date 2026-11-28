@@ -53,13 +53,13 @@
 
 /* Print styles */
 @media print {
-  .print\\:hidden {
+  .print\:hidden {
     display: none !important;
   }
-  .print\\:border-none {
+  .print\:border-none {
     border: none !important;
   }
-  .print\\:shadow-none {
+  .print\:shadow-none {
     box-shadow: none !important;
   }
 }

@@ -3,13 +3,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { 
   Plus, Search, Eye, Edit, IndianRupee, 
-  CheckCircle2, Clock, AlertCircle, ShoppingBag, Store
+  CheckCircle2, Clock, AlertCircle, ShoppingBag, Store, Printer
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Invoice } from "@/types";
 import { listenInvoices } from "@/lib/services/invoices";
 import DateRangeFilter, { DateRangeValue, isDateInFilter } from "@/components/ui/DateRangeFilter";
+import InvoicePrintModal from "@/components/invoices/InvoicePrintModal";
+import { PrintableInvoiceData } from "@/components/invoices/A4InvoiceTemplate";
 
 export default function SalesPage() {
   const router = useRouter();
@@ -18,6 +20,7 @@ export default function SalesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [methodFilter, setMethodFilter] = useState<string>("all");
+  const [printModalInvoice, setPrintModalInvoice] = useState<Invoice | null>(null);
   const [dateFilter, setDateFilter] = useState<DateRangeValue>({
     preset: "all",
     startDate: "",
@@ -336,6 +339,14 @@ export default function SalesPage() {
                           >
                             <Edit className="w-4 h-4" />
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => setPrintModalInvoice(inv)}
+                            title="Print Clean A4 / Thermal Invoice"
+                            className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition"
+                          >
+                            <Printer className="w-4 h-4" />
+                          </button>
                           {dueAmount > 0 && (
                             <Link
                               href={`/payments/create?invoiceId=${inv.id}&customerId=${inv.customerId}&type=in`}
@@ -355,6 +366,15 @@ export default function SalesPage() {
           </div>
         )}
       </div>
+
+      {/* Clean A4 & Thermal Print Modal */}
+      {printModalInvoice && (
+        <InvoicePrintModal
+          invoice={printModalInvoice as unknown as PrintableInvoiceData}
+          initialFormat="a4"
+          onClose={() => setPrintModalInvoice(null)}
+        />
+      )}
     </div>
   );
 }
