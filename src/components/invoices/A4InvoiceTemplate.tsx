@@ -54,7 +54,7 @@ interface A4InvoiceTemplateProps {
 
 export default function A4InvoiceTemplate({
   invoice,
-  showCompanyHeader = true,
+  showCompanyHeader = false,
   className = "",
 }: A4InvoiceTemplateProps) {
   const fullInvoiceNo = `${invoice.prefix || "INV-"}${invoice.invoiceNo}`;
@@ -88,82 +88,122 @@ export default function A4InvoiceTemplate({
     >
       {/* Top Header Section */}
       <div className="space-y-6">
-        {/* Company Banner & Modern Title Bar */}
-        <div className="flex flex-row justify-between items-start gap-6 border-b-2 border-slate-900 pb-6">
-          {/* Company Brand Details */}
-          <div className="flex-1">
-            {showCompanyHeader ? (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-8 h-8 rounded-lg bg-[#004b21] flex items-center justify-center text-white font-black text-base shadow-sm">
-                    TF
+        {showCompanyHeader ? (
+          /* Mode 1: Company Header ENABLED (Standard Print with Full Brand & Right-Aligned Meta) */
+          <div className="flex flex-row justify-between items-start gap-6 border-b-2 border-slate-900 pb-6">
+            <div className="flex-1 space-y-1">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-8 h-8 rounded-lg bg-[#004b21] flex items-center justify-center text-white font-black text-base shadow-sm">
+                  TF
+                </div>
+                <span className="text-2xl font-black tracking-tight text-[#004b21] uppercase">
+                  TAILOR FASHION
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Premium Fabrics & Bespoke Tailoring
+              </p>
+              <div className="text-xs text-slate-600 space-y-0.5 pt-1">
+                <p>No. 123/9, 2nd Cross Street, Pettah, Colombo-11, Sri Lanka</p>
+                <p>
+                  <span className="font-semibold text-slate-700">Tel:</span> +94 11 234 5678 / +94 77 123 4567
+                  {" "}&bull;{" "}
+                  <span className="font-semibold text-slate-700">Email:</span> billing@tailorfashion.com
+                </p>
+                <p className="text-[11px] text-slate-400">BRN: PV-00294819 &bull; Tax Reg: 10482910-7000</p>
+              </div>
+            </div>
+
+            <div className="text-right shrink-0">
+              <h1 className="text-3xl font-black tracking-wider text-slate-900 uppercase mb-2">
+                INVOICE
+              </h1>
+              <div className="space-y-1 text-xs">
+                <div className="flex items-center justify-end gap-2">
+                  <span className="text-slate-500 font-medium">Invoice No:</span>
+                  <span className="font-mono font-bold text-slate-900 text-sm">{fullInvoiceNo}</span>
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <span className="text-slate-500 font-medium">Date:</span>
+                  <span className="font-bold text-slate-800">{invoiceDate}</span>
+                </div>
+                {dueDate && (
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-slate-500 font-medium">Due Date:</span>
+                    <span className="font-bold text-slate-800">{dueDate}</span>
                   </div>
-                  <span className="text-2xl font-black tracking-tight text-[#004b21] uppercase">
-                    TAILOR FASHION
+                )}
+                {invoice.paymentTerms && (
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-slate-500 font-medium">Terms:</span>
+                    <span className="font-semibold text-slate-700">{invoice.paymentTerms}</span>
+                  </div>
+                )}
+                <div className="pt-1.5 flex justify-end">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${
+                      status === "paid"
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                        : status === "partial"
+                        ? "bg-blue-100 text-blue-800 border border-blue-300"
+                        : "bg-rose-100 text-rose-800 border border-rose-300"
+                    }`}
+                  >
+                    {status === "paid" ? "PAID" : status === "partial" ? "PARTIALLY PAID" : "PAYMENT DUE"}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Premium Fabrics & Bespoke Tailoring
-                </p>
-                <div className="text-xs text-slate-600 space-y-0.5 pt-1">
-                  <p>No. 123/9, 2nd Cross Street, Pettah, Colombo-11, Sri Lanka</p>
-                  <p>
-                    <span className="font-semibold text-slate-700">Tel:</span> +94 11 234 5678 / +94 77 123 4567
-                    {" "}&bull;{" "}
-                    <span className="font-semibold text-slate-700">Email:</span> billing@tailorfashion.com
-                  </p>
-                  <p className="text-[11px] text-slate-400">BRN: PV-00294819 &bull; Tax Reg: 10482910-7000</p>
-                </div>
-              </div>
-            ) : (
-              <div className="py-6 px-4 border border-dashed border-slate-300 rounded-lg text-xs text-slate-400 italic">
-                [Pre-printed letterhead space - Company header hidden]
-              </div>
-            )}
-          </div>
-
-          {/* Invoice Document Meta Badge */}
-          <div className="text-right shrink-0">
-            <h1 className="text-3xl font-black tracking-wider text-slate-900 uppercase mb-2">
-              INVOICE
-            </h1>
-            <div className="space-y-1 text-xs">
-              <div className="flex items-center justify-end gap-2">
-                <span className="text-slate-500 font-medium">Invoice No:</span>
-                <span className="font-mono font-bold text-slate-900 text-sm">{fullInvoiceNo}</span>
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <span className="text-slate-500 font-medium">Date:</span>
-                <span className="font-bold text-slate-800">{invoiceDate}</span>
-              </div>
-              {dueDate && (
-                <div className="flex items-center justify-end gap-2">
-                  <span className="text-slate-500 font-medium">Due Date:</span>
-                  <span className="font-bold text-slate-800">{dueDate}</span>
-                </div>
-              )}
-              {invoice.paymentTerms && (
-                <div className="flex items-center justify-end gap-2">
-                  <span className="text-slate-500 font-medium">Terms:</span>
-                  <span className="font-semibold text-slate-700">{invoice.paymentTerms}</span>
-                </div>
-              )}
-              <div className="pt-1.5 flex justify-end">
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${
-                    status === "paid"
-                      ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                      : status === "partial"
-                      ? "bg-blue-100 text-blue-800 border border-blue-300"
-                      : "bg-rose-100 text-rose-800 border border-rose-300"
-                  }`}
-                >
-                  {status === "paid" ? "PAID" : status === "partial" ? "PARTIALLY PAID" : "PAYMENT DUE"}
-                </span>
               </div>
             </div>
           </div>
-        </div>
+        ) : (
+          /* Mode 2: Company Header DISABLED (Pre-printed physical letterhead stationery) */
+          <div>
+            {/* Clean letterhead space without any placeholder text */}
+            <div className="h-28 sm:h-32 w-full" aria-hidden="true" />
+
+            {/* Centered Document Header: Title, Invoice No, Date, Due Date, and Status */}
+            <div className="text-center space-y-2 border-b-2 border-slate-900 pb-5">
+              <h1 className="text-3xl sm:text-4xl font-black tracking-widest text-slate-900 uppercase">
+                INVOICE
+              </h1>
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs text-slate-700">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Invoice No:</span>
+                  <span className="font-mono font-bold text-slate-900 text-sm">{fullInvoiceNo}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Date:</span>
+                  <span className="font-bold text-slate-800">{invoiceDate}</span>
+                </div>
+                {dueDate && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-500 font-medium">Due Date:</span>
+                    <span className="font-bold text-slate-800">{dueDate}</span>
+                  </div>
+                )}
+                {invoice.paymentTerms && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-500 font-medium">Terms:</span>
+                    <span className="font-semibold text-slate-700">{invoice.paymentTerms}</span>
+                  </div>
+                )}
+                <div className="flex items-center">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${
+                      status === "paid"
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                        : status === "partial"
+                        ? "bg-blue-100 text-blue-800 border border-blue-300"
+                        : "bg-rose-100 text-rose-800 border border-rose-300"
+                    }`}
+                  >
+                    {status === "paid" ? "PAID" : status === "partial" ? "PARTIALLY PAID" : "PAYMENT DUE"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Bill To Customer Information Box */}
         <div className="grid grid-cols-2 gap-6 bg-slate-50/80 p-4 rounded-xl border border-slate-200">
@@ -284,17 +324,19 @@ export default function A4InvoiceTemplate({
 
         {/* Financial Summary & Bank Information */}
         <div className="grid grid-cols-2 gap-8 pt-2">
-          {/* Left Column: Bank Deposit Info & Notes */}
+          {/* Left Column: Bank Deposit Info (ONLY when company header enabled) & Remarks */}
           <div className="space-y-4">
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-              <span className="font-bold text-slate-900 uppercase tracking-wide text-[10px] block mb-1">
-                Direct Bank Transfer Details
-              </span>
-              <p><span className="text-slate-500">Bank:</span> Commercial Bank of Ceylon PLC</p>
-              <p><span className="text-slate-500">Account Name:</span> Tailor Fashion Pvt Ltd</p>
-              <p><span className="text-slate-500">Account No:</span> 1000 8920 4819</p>
-              <p><span className="text-slate-500">Branch:</span> Pettah Corporate Branch (Branch Code: 021)</p>
-            </div>
+            {showCompanyHeader && (
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                <span className="font-bold text-slate-900 uppercase tracking-wide text-[10px] block mb-1">
+                  Direct Bank Transfer Details
+                </span>
+                <p><span className="text-slate-500">Bank:</span> Commercial Bank of Ceylon PLC</p>
+                <p><span className="text-slate-500">Account Name:</span> Tailor Fashion Pvt Ltd</p>
+                <p><span className="text-slate-500">Account No:</span> 1000 8920 4819</p>
+                <p><span className="text-slate-500">Branch:</span> Pettah Corporate Branch (Branch Code: 021)</p>
+              </div>
+            )}
 
             {invoice.notes && (
               <div className="text-xs">
@@ -354,13 +396,15 @@ export default function A4InvoiceTemplate({
 
       {/* Bottom Footer & Signatures */}
       <div className="pt-8 border-t border-slate-200 space-y-6">
-        {/* Terms & Conditions */}
-        <div className="text-[10px] text-slate-500 space-y-0.5">
-          <p className="font-bold text-slate-700 uppercase tracking-wide">Terms & Conditions:</p>
-          <p>1. Goods once sold or cut to measurement cannot be returned or refunded.</p>
-          <p>2. Exchanges accepted within 7 days only on presentation of original invoice in original condition.</p>
-          <p>3. Cheques are subject to final clearance. Overdue balances accrue 2% monthly service charges.</p>
-        </div>
+        {/* Terms & Conditions (Only shown when company header enabled) */}
+        {showCompanyHeader && (
+          <div className="text-[10px] text-slate-500 space-y-0.5">
+            <p className="font-bold text-slate-700 uppercase tracking-wide">Terms & Conditions:</p>
+            <p>1. Goods once sold or cut to measurement cannot be returned or refunded.</p>
+            <p>2. Exchanges accepted within 7 days only on presentation of original invoice in original condition.</p>
+            <p>3. Cheques are subject to final clearance. Overdue balances accrue 2% monthly service charges.</p>
+          </div>
+        )}
 
         {/* Signature Blocks */}
         <div className="grid grid-cols-2 gap-12 pt-4">
@@ -381,9 +425,11 @@ export default function A4InvoiceTemplate({
           </div>
         </div>
 
-        <div className="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100">
-          Thank you for choosing Tailor Fashion! &bull; System generated invoice powered by Antigravity POS
-        </div>
+        {showCompanyHeader && (
+          <div className="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100">
+            Thank you for choosing Tailor Fashion! &bull; System generated invoice powered by Antigravity POS
+          </div>
+        )}
       </div>
     </div>
   );

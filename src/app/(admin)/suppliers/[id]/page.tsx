@@ -162,7 +162,15 @@ export default function SupplierDetailPage() {
                 {(supplier.companyName || supplier.name || "?").charAt(0)}
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-slate-900">{supplier.companyName || supplier.name}</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-2xl font-bold text-slate-900">{supplier.companyName || supplier.name}</h2>
+                  {supplier.country && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                      {supplier.country.toLowerCase().includes("sri") ? "🇱🇰 " : supplier.country.toLowerCase().includes("india") ? "🇮🇳 " : supplier.country.toLowerCase().includes("china") ? "🇨🇳 " : "🌐 "}
+                      {supplier.country}
+                    </span>
+                  )}
+                </div>
                 <p className="text-slate-500 font-medium mb-3">{supplier.name || "Vendor"}</p>
                 <div className="flex flex-col gap-2 text-sm text-slate-600">
                   <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" /> {supplier.phone}</div>

@@ -180,6 +180,7 @@ export interface Supplier {
   phone: string;
   email?: string;
   address?: string;
+  country?: string;
   
   totalBilled: number;
   totalPaid: number;

@@ -31,7 +31,8 @@ export interface StatementParty {
 export function generateStatementPdf(
   party: StatementParty,
   entries: StatementEntry[],
-  dateRangeLabel?: string
+  dateRangeLabel?: string,
+  showCompanyHeader: boolean = false
 ) {
   const doc = new jsPDF({
     orientation: "portrait",
@@ -45,34 +46,57 @@ export function generateStatementPdf(
   const darkSlate: [number, number, number] = [30, 41, 59];
   const statementDate = new Date().toLocaleDateString("en-GB");
 
-  // Header Box
-  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.rect(14, 14, 182, 24, "F");
+  let startTableY = 44;
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(255, 255, 255);
-  doc.text("TAILOR FASHION", 20, 24);
+  if (showCompanyHeader) {
+    // Mode 1: Header Box Enabled
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.rect(14, 14, 182, 24, "F");
 
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text("Trimming Store & Wholesale Garment Accessories", 20, 30);
-  doc.text("Colombo, Sri Lanka | Phone: +94 77 000 0000", 20, 34);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(255, 255, 255);
+    doc.text("TAILOR FASHION", 20, 24);
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(statementTitle, 190, 24, { align: "right" });
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text(`Generated: ${statementDate}`, 190, 31, { align: "right" });
-  if (dateRangeLabel) {
-    doc.text(`Period: ${dateRangeLabel}`, 190, 35, { align: "right" });
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text("Trimming Store & Wholesale Garment Accessories", 20, 30);
+    doc.text("Colombo, Sri Lanka | Phone: +94 77 000 0000", 20, 34);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(statementTitle, 190, 24, { align: "right" });
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Generated: ${statementDate}`, 190, 31, { align: "right" });
+    if (dateRangeLabel) {
+      doc.text(`Period: ${dateRangeLabel}`, 190, 35, { align: "right" });
+    }
+    startTableY = 44;
+  } else {
+    // Mode 2: Clean Letterhead (Company Info Disabled)
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text(statementTitle, 105, 36, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
+    const subtitle = dateRangeLabel
+      ? `Generated: ${statementDate}   |   Period: ${dateRangeLabel}`
+      : `Generated: ${statementDate}`;
+    doc.text(subtitle, 105, 42, { align: "center" });
+
+    doc.setDrawColor(200, 205, 215);
+    doc.line(14, 46, 196, 46);
+    startTableY = 50;
   }
 
   // Party Info & Summary Cards
   const displayName = party.companyName ? `${party.companyName} (${party.name})` : party.name;
   autoTable(doc, {
-    startY: 44,
+    startY: startTableY,
     theme: "plain",
     styles: { fontSize: 8.5, cellPadding: 2 },
     body: [

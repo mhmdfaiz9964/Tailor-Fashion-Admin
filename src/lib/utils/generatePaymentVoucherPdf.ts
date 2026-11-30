@@ -7,7 +7,11 @@ interface AutoTableDoc extends jsPDF {
   lastAutoTable: { finalY: number };
 }
 
-export function generatePaymentVoucherPdf(payment: Payment, bankAccountName?: string) {
+export function generatePaymentVoucherPdf(
+  payment: Payment,
+  bankAccountName?: string,
+  showCompanyHeader: boolean = false
+) {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -26,30 +30,52 @@ export function generatePaymentVoucherPdf(payment: Payment, bankAccountName?: st
   const darkSlate: [number, number, number] = [30, 41, 59];
   const lightGrey: [number, number, number] = [241, 245, 249];
 
-  // Header Box
-  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.rect(14, 14, 182, 24, "F");
+  let startTableY = 44;
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(255, 255, 255);
-  doc.text("TAILOR FASHION", 20, 24);
+  if (showCompanyHeader) {
+    // Mode 1: Header Box Enabled
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.rect(14, 14, 182, 24, "F");
 
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text("Trimming Store & Wholesale Garment Accessories", 20, 30);
-  doc.text("Colombo, Sri Lanka | Official Proof of Payment", 20, 34);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(255, 255, 255);
+    doc.text("TAILOR FASHION", 20, 24);
 
-  // Voucher Title Badge on right
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text(voucherType, 190, 24, { align: "right" });
-  doc.setFontSize(10);
-  doc.text(`No: ${voucherNo}`, 190, 31, { align: "right" });
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text("Trimming Store & Wholesale Garment Accessories", 20, 30);
+    doc.text("Colombo, Sri Lanka | Official Proof of Payment", 20, 34);
+
+    // Voucher Title Badge on right
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(voucherType, 190, 24, { align: "right" });
+    doc.setFontSize(10);
+    doc.text(`No: ${voucherNo}`, 190, 31, { align: "right" });
+    startTableY = 44;
+  } else {
+    // Mode 2: Pre-printed Physical Letterhead Stationery (Company Info Disabled)
+    // Clean blank space left at top (0-30mm) for physical header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text(voucherType, 105, 36, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
+    doc.text(`Voucher No: ${voucherNo}   |   Date: ${paymentDate}`, 105, 42, { align: "center" });
+
+    // Underline divider
+    doc.setDrawColor(200, 205, 215);
+    doc.line(14, 46, 196, 46);
+    startTableY = 50;
+  }
 
   // Metadata Table
   autoTable(doc, {
-    startY: 44,
+    startY: startTableY,
     theme: "plain",
     styles: { fontSize: 9, cellPadding: 2.5 },
     body: [
@@ -139,7 +165,7 @@ export function generatePaymentVoucherPdf(payment: Payment, bankAccountName?: st
 
   doc.setFont("helvetica", "normal");
   doc.setTextColor(100, 110, 125);
-  const notesText = payment.note?.trim() || "No additional remarks. Payment received and ledger updated successfully.";
+  const notesText = payment.note?.trim() || "No additional remarks. Payment recorded and ledger updated successfully.";
   const splitNotes = doc.splitTextToSize(notesText, 182);
   doc.text(splitNotes, 14, notesY + 5);
 
@@ -164,15 +190,17 @@ export function generatePaymentVoucherPdf(payment: Payment, bankAccountName?: st
   doc.text("Accounts Department", 104, sigY + 27, { align: "center" });
   doc.text("Party / Payee Signature", 166, sigY + 27, { align: "center" });
 
-  // Footer Disclaimer
-  doc.setFontSize(7);
-  doc.setTextColor(160, 160, 170);
-  doc.text(
-    "This is a system-generated payment voucher and serves as official proof of payment. For queries, contact Tailor Fashion Accounts.",
-    105,
-    285,
-    { align: "center" }
-  );
+  // Footer Disclaimer (Only if company header enabled)
+  if (showCompanyHeader) {
+    doc.setFontSize(7);
+    doc.setTextColor(160, 160, 170);
+    doc.text(
+      "This is a system-generated payment voucher and serves as official proof of payment. For queries, contact Tailor Fashion Accounts.",
+      105,
+      285,
+      { align: "center" }
+    );
+  }
 
   doc.save(`${voucherNo}_${payment.partyName?.replace(/[^a-zA-Z0-9]/g, "_") || "Payment"}.pdf`);
 }

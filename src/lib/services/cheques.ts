@@ -224,6 +224,26 @@ export const listenCheque = (id: string, callback: (cheque: Cheque | null) => vo
 };
 
 /**
+ * Recursively remove undefined values from an object to ensure Firestore compatibility.
+ * Firestore throws a runtime error if any property has value undefined.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function stripUndefined<T extends Record<string, any>>(obj: T): T {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (val !== undefined) {
+      if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+        result[key] = stripUndefined(val);
+      } else {
+        result[key] = val;
+      }
+    }
+  }
+  return result as T;
+}
+
+/**
  * Create a new cheque document (In or Out, supporting Customer, Supplier, or Third Party)
  */
 export const createCheque = async (data: Partial<Cheque>): Promise<Cheque> => {
@@ -270,8 +290,8 @@ export const createCheque = async (data: Partial<Cheque>): Promise<Cheque> => {
     chequeDate,
     issueDate: data.issueDate || chequeDate,
     depositDate: data.depositDate || chequeDate,
-    receivedDate: type === "in" ? (data.receivedDate || chequeDate) : undefined,
-    issuedDate: type === "out" ? (data.issuedDate || chequeDate) : undefined,
+    receivedDate: type === "in" ? (data.receivedDate || chequeDate) : (data.receivedDate || ""),
+    issuedDate: type === "out" ? (data.issuedDate || chequeDate) : (data.issuedDate || ""),
     description: data.description?.trim() || "",
     reference: data.reference?.trim() || "",
     notes: data.notes?.trim() || "",
@@ -285,7 +305,8 @@ export const createCheque = async (data: Partial<Cheque>): Promise<Cheque> => {
     createdBy: data.createdBy || "",
   };
 
-  await setDoc(ref, newCheque);
+  const cleanData = stripUndefined(newCheque);
+  await setDoc(ref, cleanData);
   return newCheque;
 };
 
@@ -328,7 +349,8 @@ export const updateCheque = async (chequeId: string, updates: Partial<Cheque>): 
     safeUpdates.chequeNo = safeUpdates.chequeNumber;
   }
 
-  await updateDoc(chequeRef, safeUpdates as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const cleanedUpdates = stripUndefined(safeUpdates);
+  await updateDoc(chequeRef, cleanedUpdates as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 };
 
 /**
@@ -394,7 +416,7 @@ export const transferCheque = async (
 
   const updatedHistory = [...(cheque.transferHistory || []), transferEvent];
 
-  await updateDoc(chequeRef, {
+  const updateData = stripUndefined({
     status: "transferred",
     isTransferred: true,
     transferredToPartyType: transferData.toPartyType,
@@ -406,6 +428,8 @@ export const transferCheque = async (
     transferHistory: updatedHistory,
     updatedAt: now,
   });
+
+  await updateDoc(chequeRef, updateData);
 };
 
 /**

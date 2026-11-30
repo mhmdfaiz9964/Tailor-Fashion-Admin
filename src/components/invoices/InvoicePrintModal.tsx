@@ -20,7 +20,7 @@ export default function InvoicePrintModal({
 }: InvoicePrintModalProps) {
   const [format, setFormat] = useState<"a4" | "thermal">(initialFormat);
   const [showCompanyHeader, setShowCompanyHeader] = useState<boolean>(
-    invoice.showCompanyHeader !== undefined ? invoice.showCompanyHeader : true
+    invoice.showCompanyHeader !== undefined ? invoice.showCompanyHeader : false
   );
   const [downloading, setDownloading] = useState(false);
 
@@ -115,7 +115,7 @@ export default function InvoicePrintModal({
                 title="Toggle company header for pre-printed letterhead"
               >
                 {showCompanyHeader ? <Eye className="w-3.5 h-3.5 text-emerald-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-                <span className="hidden sm:inline">{showCompanyHeader ? "Header: On" : "Header: Off"}</span>
+                <span className="hidden sm:inline">{showCompanyHeader ? "Company Info: Visible" : "Company Info: Hidden"}</span>
               </button>
             )}
 

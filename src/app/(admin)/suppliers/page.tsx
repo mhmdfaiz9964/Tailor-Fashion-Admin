@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Edit, Trash2, Mail, Phone, Truck, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Edit, Mail, Phone, Truck, Eye, ChevronLeft, ChevronRight, Globe } from "lucide-react";
 import Link from "next/link";
 import { Supplier } from "@/types";
 import { listenSuppliers } from "@/lib/services/suppliers";
@@ -15,6 +15,7 @@ export default function SuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -26,33 +27,113 @@ export default function SuppliersPage() {
     return () => unsubscribe();
   }, []);
 
+  // Compute real-time country counts
+  const countryCounts = useMemo(() => {
+    let sriLanka = 0;
+    let india = 0;
+    let china = 0;
+    let other = 0;
+
+    suppliers.forEach((s) => {
+      const c = (s.country || "Sri Lanka").toLowerCase().trim();
+      if (c.includes("sri") || c.includes("lanka")) {
+        sriLanka++;
+      } else if (c.includes("india")) {
+        india++;
+      } else if (c.includes("china")) {
+        china++;
+      } else {
+        other++;
+      }
+    });
+
+    return {
+      all: suppliers.length,
+      sriLanka,
+      india,
+      china,
+      other,
+    };
+  }, [suppliers]);
+
   const filteredSuppliers = useMemo(() => {
     return suppliers.filter((s) => {
       const matchesSearch =
         (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (s.companyName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (s.phone || "").includes(searchQuery);
+
       const matchesStatus = statusFilter ? s.status === statusFilter : true;
-      return matchesSearch && matchesStatus;
+
+      let matchesCountry = true;
+      if (selectedCountry !== "all") {
+        const c = (s.country || "Sri Lanka").toLowerCase().trim();
+        if (selectedCountry === "sri_lanka") {
+          matchesCountry = c.includes("sri") || c.includes("lanka");
+        } else if (selectedCountry === "india") {
+          matchesCountry = c.includes("india");
+        } else if (selectedCountry === "china") {
+          matchesCountry = c.includes("china");
+        } else if (selectedCountry === "other") {
+          matchesCountry = !c.includes("sri") && !c.includes("lanka") && !c.includes("india") && !c.includes("china");
+        }
+      }
+
+      return matchesSearch && matchesStatus && matchesCountry;
     });
-  }, [suppliers, searchQuery, statusFilter]);
+  }, [suppliers, searchQuery, statusFilter, selectedCountry]);
 
   const totalPages = Math.ceil(filteredSuppliers.length / ITEMS_PER_PAGE);
   const paginatedSuppliers = filteredSuppliers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, statusFilter, selectedCountry]);
 
   const getDisplayName = (s: Supplier) => {
     return s.companyName || s.name || s.phone || "Unnamed Supplier";
+  };
+
+  const renderCountryBadge = (country?: string) => {
+    const c = (country || "Sri Lanka").trim();
+    const lower = c.toLowerCase();
+    if (lower.includes("sri") || lower.includes("lanka")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <span>🇱🇰</span>
+          <span>Sri Lanka</span>
+        </span>
+      );
+    }
+    if (lower.includes("india")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+          <span>🇮🇳</span>
+          <span>India</span>
+        </span>
+      );
+    }
+    if (lower.includes("china")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+          <span>🇨🇳</span>
+          <span>China</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+        <span>🌐</span>
+        <span>{c || "Other"}</span>
+      </span>
+    );
   };
 
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Suppliers</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Suppliers</h2>
           <div className="flex items-center text-sm text-slate-500 mt-1">
             <span>Home</span>
             <span className="mx-2">›</span>
@@ -61,14 +142,119 @@ export default function SuppliersPage() {
         </div>
         <Link
           href="/suppliers/create"
-          className="bg-primary text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[#003818] transition flex items-center shadow-sm w-fit"
+          className="bg-primary text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#003818] transition flex items-center shadow-sm w-fit"
         >
           <Plus className="w-4 h-4 mr-2" />
           Add Supplier
         </Link>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Country Filter Tabs with Real-Time Counts */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-2 shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button
+          type="button"
+          onClick={() => setSelectedCountry("all")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+            selectedCountry === "all"
+              ? "bg-primary text-white shadow-sm"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <Globe className="w-3.5 h-3.5" />
+          <span>All Countries</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              selectedCountry === "all" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+            }`}
+          >
+            {countryCounts.all}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedCountry("sri_lanka")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+            selectedCountry === "sri_lanka"
+              ? "bg-emerald-600 text-white shadow-sm"
+              : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          }`}
+        >
+          <span>🇱🇰</span>
+          <span>Sri Lanka</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              selectedCountry === "sri_lanka" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"
+            }`}
+          >
+            {countryCounts.sriLanka}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedCountry("india")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+            selectedCountry === "india"
+              ? "bg-amber-600 text-white shadow-sm"
+              : "text-slate-600 hover:bg-amber-50 hover:text-amber-800"
+          }`}
+        >
+          <span>🇮🇳</span>
+          <span>India</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              selectedCountry === "india" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800"
+            }`}
+          >
+            {countryCounts.india}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedCountry("china")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+            selectedCountry === "china"
+              ? "bg-rose-600 text-white shadow-sm"
+              : "text-slate-600 hover:bg-rose-50 hover:text-rose-800"
+          }`}
+        >
+          <span>🇨🇳</span>
+          <span>China</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              selectedCountry === "china" ? "bg-white/20 text-white" : "bg-rose-100 text-rose-800"
+            }`}
+          >
+            {countryCounts.china}
+          </span>
+        </button>
+
+        {countryCounts.other > 0 && (
+          <button
+            type="button"
+            onClick={() => setSelectedCountry("other")}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+              selectedCountry === "other"
+                ? "bg-slate-800 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <span>🌐</span>
+            <span>Other</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                selectedCountry === "other" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              {countryCounts.other}
+            </span>
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-3 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-4">
           <div className="relative w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -90,12 +276,14 @@ export default function SuppliersPage() {
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
-            <span className="text-xs text-slate-500 whitespace-nowrap">{filteredSuppliers.length} total</span>
+            <span className="text-xs font-medium text-slate-500 whitespace-nowrap bg-slate-100 px-2.5 py-1.5 rounded-lg">
+              {filteredSuppliers.length} shown
+            </span>
           </div>
         </div>
 
         {loading ? (
-          <div className="p-8 flex justify-center items-center text-slate-500">
+          <div className="p-12 flex justify-center items-center text-slate-500">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
           </div>
         ) : filteredSuppliers.length === 0 ? (
@@ -104,21 +292,26 @@ export default function SuppliersPage() {
               <Truck className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-slate-900">No Suppliers Found</h3>
-            <p className="text-slate-500 mt-1">Add your first supplier to manage inventory purchasing.</p>
+            <p className="text-slate-500 mt-1">
+              {selectedCountry !== "all"
+                ? "No suppliers registered for this country yet."
+                : "Add your first supplier to manage inventory purchasing."}
+            </p>
           </div>
         ) : (
           <>
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider">
                   <tr>
-                    <th className="px-6 py-3 font-medium">Supplier Details</th>
-                    <th className="px-6 py-3 font-medium">Contact Info</th>
-                    <th className="px-6 py-3 font-medium text-right">Total Purchased</th>
-                    <th className="px-6 py-3 font-medium text-right">Pending Payable</th>
-                    <th className="px-6 py-3 font-medium text-center">Status</th>
-                    <th className="px-6 py-3 font-medium text-center">Actions</th>
+                    <th className="px-6 py-3.5">Supplier Details</th>
+                    <th className="px-6 py-3.5">Country / Origin</th>
+                    <th className="px-6 py-3.5">Contact Info</th>
+                    <th className="px-6 py-3.5 text-right">Total Purchased</th>
+                    <th className="px-6 py-3.5 text-right">Pending Payable</th>
+                    <th className="px-6 py-3.5 text-center">Status</th>
+                    <th className="px-6 py-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-slate-800">
@@ -130,23 +323,27 @@ export default function SuppliersPage() {
                             {getDisplayName(supplier).charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            {/* Issue #11: Supplier name in green, clickable to show page */}
                             <Link
                               href={`/suppliers/${supplier.id}`}
-                              className="font-bold text-success hover:text-primary transition hover:underline"
+                              className="font-bold text-success hover:text-primary transition hover:underline block"
                             >
                               {getDisplayName(supplier)}
                             </Link>
                             <p className="text-xs text-slate-500 font-medium">
-                              {supplier.companyName && supplier.name && supplier.companyName !== supplier.name ? supplier.name : "Vendor"}
+                              {supplier.companyName && supplier.name && supplier.companyName !== supplier.name
+                                ? supplier.name
+                                : "Vendor"}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4">
+                        {renderCountryBadge(supplier.country)}
+                      </td>
+                      <td className="px-6 py-4">
                         <div className="flex flex-col gap-1">
                           {supplier.phone && (
-                            <div className="flex items-center text-slate-600">
+                            <div className="flex items-center text-slate-600 font-medium">
                               <Phone className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
                               {supplier.phone}
                             </div>
@@ -170,7 +367,7 @@ export default function SuppliersPage() {
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                             supplier.status === "active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-700"
                           }`}
                         >
@@ -178,7 +375,7 @@ export default function SuppliersPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Link
                             href={`/suppliers/${supplier.id}`}
                             className="p-1.5 text-slate-400 hover:text-primary transition rounded-lg hover:bg-primary/10"
@@ -186,16 +383,17 @@ export default function SuppliersPage() {
                           >
                             <Eye className="w-4 h-4" />
                           </Link>
-                          <button className="p-1.5 text-slate-400 hover:text-primary transition rounded-lg hover:bg-primary/10" title="Edit">
+                          <Link
+                            href={`/suppliers/${supplier.id}/edit`}
+                            className="p-1.5 text-slate-400 hover:text-primary transition rounded-lg hover:bg-primary/10"
+                            title="Edit Supplier"
+                          >
                             <Edit className="w-4 h-4" />
-                          </button>
-                          <button className="p-1.5 text-slate-400 hover:text-danger transition rounded-lg hover:bg-red-50" title="Delete">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          </Link>
                           <button
                             onClick={() => downloadSupplierLedger(supplier)}
                             className="p-1.5 text-slate-400 hover:text-success transition rounded-lg hover:bg-green-50"
-                            title="Download Ledger"
+                            title="Download Statement"
                           >
                             <Download className="w-4 h-4" />
                           </button>
@@ -210,7 +408,7 @@ export default function SuppliersPage() {
             {/* Mobile Card View */}
             <div className="md:hidden divide-y divide-slate-200">
               {paginatedSuppliers.map((supplier) => (
-                <div key={supplier.id} className="p-4 hover:bg-slate-50 transition">
+                <div key={supplier.id} className="p-4 hover:bg-slate-50 transition space-y-2">
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shadow-sm text-sm shrink-0">
                       {getDisplayName(supplier).charAt(0).toUpperCase()}
@@ -219,23 +417,31 @@ export default function SuppliersPage() {
                       <Link href={`/suppliers/${supplier.id}`} className="font-bold text-success hover:text-primary transition text-sm block truncate">
                         {getDisplayName(supplier)}
                       </Link>
-                      {supplier.phone && <p className="text-xs text-slate-500 mt-0.5">{supplier.phone}</p>}
-                      <div className="flex items-center justify-between mt-2">
-                        <span className={`text-sm font-bold ${supplier.pendingBalance > 0 ? "text-danger" : "text-slate-900"}`}>
-                          Payable: Rs. {(supplier.pendingBalance || 0).toLocaleString()}
-                        </span>
+                      <div className="mt-1 flex items-center gap-2">
+                        {renderCountryBadge(supplier.country)}
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             supplier.status === "active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-700"
                           }`}
                         >
                           {supplier.status}
                         </span>
                       </div>
+                      {supplier.phone && <p className="text-xs text-slate-500 mt-1">{supplier.phone}</p>}
+                      <div className="flex items-center justify-between mt-2">
+                        <span className={`text-sm font-bold ${supplier.pendingBalance > 0 ? "text-danger" : "text-slate-900"}`}>
+                          Payable: Rs. {(supplier.pendingBalance || 0).toLocaleString()}
+                        </span>
+                      </div>
                     </div>
-                    <Link href={`/suppliers/${supplier.id}`} className="p-2 text-slate-400 hover:text-primary transition rounded-lg shrink-0">
-                      <Eye className="w-4 h-4" />
-                    </Link>
+                    <div className="flex flex-col gap-1 shrink-0">
+                      <Link href={`/suppliers/${supplier.id}`} className="p-2 text-slate-400 hover:text-primary transition rounded-lg">
+                        <Eye className="w-4 h-4" />
+                      </Link>
+                      <Link href={`/suppliers/${supplier.id}/edit`} className="p-2 text-slate-400 hover:text-primary transition rounded-lg">
+                        <Edit className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
